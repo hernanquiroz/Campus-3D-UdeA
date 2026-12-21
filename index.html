@@ -3,26 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Campus UdeA 3D - Metaverso / WebXR</title>
+  <title>Campus UdeA 3D - Teja 4 Aguas, Ventanas y Plazoleta Real</title>
   <style>
-    body { margin: 0; overflow: hidden; background: #87CEEB; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; overflow: hidden; background: #9ad0f5; font-family: 'Segoe UI', sans-serif; }
     #ui {
       position: absolute; top: 12px; left: 12px; z-index: 10;
-      background: rgba(20, 25, 30, 0.85); color: #fff; padding: 14px; border-radius: 10px;
-      max-width: 280px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); backdrop-filter: blur(6px);
+      background: rgba(18, 22, 28, 0.88); color: #fff; padding: 14px; border-radius: 12px;
+      width: 270px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.12);
     }
-    #ui h1 { margin: 0 0 8px 0; font-size: 16px; color: #ffb74d; }
-    #ui p { margin: 0 0 10px 0; font-size: 12px; color: #ccc; }
+    #ui h1 { margin: 0 0 6px 0; font-size: 15px; color: #ffb74d; }
+    #ui p { margin: 0 0 10px 0; font-size: 11px; color: #cfd8dc; line-height: 1.35; }
     .btn-group { display: flex; flex-direction: column; gap: 6px; }
     button {
       background: #2e7d32; color: white; border: none; padding: 8px 10px;
-      border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
-      transition: background 0.2s;
+      border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: 600;
+      transition: all 0.2s; text-align: left;
     }
-    button:hover { background: #43a047; }
+    button:hover { background: #43a047; transform: translateX(2px); }
     button.secondary { background: #1565c0; }
     button.secondary:hover { background: #1e88e5; }
-    #status { margin-top: 8px; font-size: 11px; color: #81c784; }
+    button.warn { background: #6d4c41; }
+    button.warn:hover { background: #8d6e63; }
+    #status { margin-top: 8px; font-size: 11px; color: #81c784; font-weight: 500; }
   </style>
   <script type="importmap">
     {
@@ -35,17 +38,19 @@
 </head>
 <body>
   <div id="ui">
-    <h1>Universidad de Antioquia 3D</h1>
-    <p>Ciudad Universitaria - Medellín<br>Reconstrucción espacial interactiva (WebXR / Metaverso)</p>
+    <h1>UdeA Ciudad Universitaria 3D</h1>
+    <p>Techos a 4 aguas de teja, puertas, ventanas, bloques con balcones y Plazoleta Central con fuente.</p>
     <div class="btn-group">
-      <button onclick="setView('overview')">Vista General Aérea</button>
-      <button onclick="setView('central')">Plazoleta Central</button>
-      <button onclick="setView('stadium')">Estadio y Piscina</button>
-      <button onclick="setView('barranquilla')">Entrada Barranquilla</button>
-      <button class="secondary" onclick="exportGLB()">Descargar Modelo .GLB</button>
-      <button class="secondary" onclick="toggleLabels()">Mostrar/Ocultar Números</button>
+      <button onclick="setView('plazoleta')">📸 Foto 1 y 5: Plazoleta y Fuente</button>
+      <button onclick="setView('bloque5')">📸 Foto 6: Bloque 5 y Pasarelas</button>
+      <button onclick="setView('barrintos')">📸 Fotos 2-4: Plazoleta Barrintos</button>
+      <button onclick="setView('overview')">🗺️ Vista Aérea General (Plano)</button>
+      <button onclick="setView('stadium')">⚽ Estadio y Piscina</button>
+      <button class="warn" onclick="toggleLabels()">🔢 Mostrar/Ocultar Números</button>
+      <button class="warn" onclick="togglePeople()">🚶 Mostrar/Ocultar Estudiantes</button>
+      <button class="secondary" onclick="exportGLB()">⬇️ Descargar Modelo .GLB</button>
     </div>
-    <div id="status">Listo para explorar</div>
+    <div id="status">Listo • Explora con el ratón o entra en VR</div>
   </div>
 
   <script type="module">
@@ -55,474 +60,1124 @@
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 
     // =========================================================================
-    // 1. CONFIGURACIÓN DE ESCENA, CÁMARA Y RENDERIZADOR
+    // 1. ESCENA, CÁMARA, RENDER Y CONTROLES
     // =========================================================================
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9ad0f5);
-    scene.fog = new THREE.Fog(0x9ad0f5, 90, 220);
+    scene.background = new THREE.Color(0x9bc8eb);
+    scene.fog = new THREE.Fog(0x9bc8eb, 95, 240);
 
     const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 500);
     camera.position.set(0, 85, 85);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     document.body.appendChild(renderer.domElement);
     document.body.appendChild(VRButton.createButton(renderer));
     renderer.xr.enabled = true;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
-    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.01;
+    controls.minDistance = 4;
+    controls.maxDistance = 190;
     controls.target.set(0, 0, 0);
 
     // =========================================================================
     // 2. ILUMINACIÓN
     // =========================================================================
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x557744, 1.2);
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x5c7c4f, 1.15);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfff3e0, 2.0);
-    sunLight.position.set(45, 90, 35);
+    const sunLight = new THREE.DirectionalLight(0xfff2dd, 2.2);
+    sunLight.position.set(55, 95, 40);
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.mapSize.set(2048, 2048);
     sunLight.shadow.camera.near = 10;
-    sunLight.shadow.camera.far = 220;
-    const d = 65;
-    sunLight.shadow.camera.left = -d;
-    sunLight.shadow.camera.right = d;
-    sunLight.shadow.camera.top = d;
-    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.camera.far = 240;
+    const dShadow = 75;
+    sunLight.shadow.camera.left = -dShadow;
+    sunLight.shadow.camera.right = dShadow;
+    sunLight.shadow.camera.top = dShadow;
+    sunLight.shadow.camera.bottom = -dShadow;
+    sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
     // =========================================================================
-    // 3. MATERIALES
+    // 3. TEXTURAS PROCEDURALES (LADRILLO, TEJA, CONCRETO, PLAZOLETA, MURO)
+    // =========================================================================
+    function makeCanvasTexture(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(repeatX, repeatY);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      return tex;
+    }
+
+    // Textura de Ladrillo UdeA (Foto 3 y 6)
+    const texBrick = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#8f4328';
+      ctx.fillRect(0, 0, w, h);
+      const rows = 8, cols = 4;
+      const bh = h / rows, bw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw / 2);
+        for (let c = -1; c <= cols; c++) {
+          const shade = 155 + Math.floor(Math.random() * 35);
+          const rCol = shade;
+          const gCol = Math.floor(shade * 0.46);
+          const bCol = Math.floor(shade * 0.28);
+          ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+          ctx.fillRect(c * bw + offset + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+        }
+      }
+      ctx.strokeStyle = 'rgba(210,200,190,0.45)';
+      ctx.lineWidth = 1.5;
+      for (let r = 0; r <= rows; r++) {
+        ctx.beginPath(); ctx.moveTo(0, r * bh); ctx.lineTo(w, r * bh); ctx.stroke();
+      }
+    });
+
+    // Textura de Teja de Barro (4 aguas)
+    const texRoofTile = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#9e3f1f';
+      ctx.fillRect(0, 0, w, h);
+      const cols = 10, rows = 8;
+      const tw = w / cols, th = h / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const x = c * tw;
+          const y = r * th;
+          // Sombra entre canales
+          ctx.fillStyle = '#6b270f';
+          ctx.fillRect(x, y, tw * 0.22, th);
+          // Brillo de la teja curva
+          const grad = ctx.createLinearGradient(x, y, x + tw, y);
+          grad.addColorStop(0, '#8c3416');
+          grad.addColorStop(0.35, '#d46538');
+          grad.addColorStop(0.7, '#b84d25');
+          grad.addColorStop(1, '#752a10');
+          ctx.fillStyle = grad;
+          ctx.fillRect(x + tw * 0.15, y + 1, tw * 0.82, th - 2);
+          // Línea de traslapo horizontal
+          ctx.fillStyle = 'rgba(40,15,5,0.35)';
+          ctx.fillRect(x, y + th - 3, tw, 3);
+        }
+      }
+    }, 2, 2);
+
+    // Textura de Concreto Brutalista (Bloque 8 / Foto 1 y 5)
+    const texConcrete = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#a8a59d';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 400; i++) {
+        ctx.fillStyle = `rgba(${120+Math.random()*60},${120+Math.random()*60},${115+Math.random()*55},0.18)`;
+        ctx.fillRect(Math.random()*w, Math.random()*h, 4, 4);
+      }
+      // Juntas de panel
+      ctx.strokeStyle = 'rgba(70,68,64,0.45)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    }, 2, 2);
+
+    // Textura de Muro de Piedra (Foto 6)
+    const texStone = makeCanvasTexture(256, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#6e6b64';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 65; i++) {
+        const x = Math.random() * w;
+        const y = Math.random() * h;
+        const rw = 18 + Math.random() * 28;
+        const rh = 12 + Math.random() * 16;
+        const g = 95 + Math.floor(Math.random() * 55);
+        ctx.fillStyle = `rgb(${g},${g-4},${g-12})`;
+        ctx.beginPath();
+        ctx.roundRect(x, y, rw, rh, 4);
+        ctx.fill();
+        ctx.strokeStyle = '#3f3d38';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }, 3, 1);
+
+    // Textura de Plazoleta Central: concreto con cuadrícula de ladrillo rojo (Foto 1, 2, 5)
+    const texPlazaGrid = makeCanvasTexture(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = '#9ea19f';
+      ctx.fillRect(0, 0, w, h);
+      // Ruido sutil de losas
+      for (let i = 0; i < 1500; i++) {
+        const c = 140 + Math.floor(Math.random() * 40);
+        ctx.fillStyle = `rgba(${c},${c},${c},0.16)`;
+        ctx.fillRect(Math.random()*w, Math.random()*h, 6, 6);
+      }
+      // Líneas de losas
+      ctx.strokeStyle = 'rgba(80,82,80,0.35)';
+      ctx.lineWidth = 1.5;
+      for (let x = 0; x <= w; x += 64) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = 0; y <= h; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      // Franjas de ladrillo rojo/arcilla en cuadrícula (como en las fotos)
+      ctx.fillStyle = '#a8523a';
+      ctx.fillRect(0, 0, w, 12);
+      ctx.fillRect(0, 0, 12, h);
+      ctx.fillRect(w/2 - 6, 0, 12, h);
+      ctx.fillRect(0, h/2 - 6, w, 12);
+      // Ladrillos individuales en la franja
+      ctx.strokeStyle = 'rgba(60,25,15,0.45)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < w; i += 16) {
+        ctx.strokeRect(i, 0, 16, 12);
+        ctx.strokeRect(i, h/2 - 6, 16, 12);
+        ctx.strokeRect(0, i, 12, 16);
+        ctx.strokeRect(w/2 - 6, i, 12, 16);
+      }
+    }, 3, 3);
+
+    // Textura de Mural Azul (Bloque 8 - Foto 1)
+    const texMural = makeCanvasTexture(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#356894';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#5c93c4';
+      ctx.fillRect(20, 20, 95, 180);
+      ctx.fillStyle = '#1f4568';
+      ctx.fillRect(130, 40, 100, 150);
+      ctx.fillStyle = '#d4b26a';
+      ctx.fillRect(60, 140, 140, 35);
+      ctx.fillStyle = '#a8c6e0';
+      ctx.beginPath(); ctx.arc(180, 95, 32, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#142b42';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+    });
+
+    // =========================================================================
+    // 4. MATERIALES
     // =========================================================================
     const MAT = {
-      ground: new THREE.MeshStandardMaterial({ color: 0x76b852, roughness: 0.9 }),
-      grass: new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.85 }),
-      road: new THREE.MeshStandardMaterial({ color: 0x606468, roughness: 0.8 }),
-      walkway: new THREE.MeshStandardMaterial({ color: 0xb0b5b9, roughness: 0.7 }),
-      plaza: new THREE.MeshStandardMaterial({ color: 0x9ea4a8, roughness: 0.6 }),
-      brick: new THREE.MeshStandardMaterial({ color: 0xb85d33, roughness: 0.75 }), // Ladrillo UdeA
-      brickRoof: new THREE.MeshStandardMaterial({ color: 0x964622, roughness: 0.8 }),
-      concrete: new THREE.MeshStandardMaterial({ color: 0xdcdcdc, roughness: 0.8 }),
-      water: new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.1, metalness: 0.2 }),
-      river: new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.3 }),
-      track: new THREE.MeshStandardMaterial({ color: 0x757575, roughness: 0.8 }),
-      treeLeaf: new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.9 }),
-      treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 }),
-      yellow: new THREE.MeshStandardMaterial({ color: 0xffc107 })
+      ground: new THREE.MeshStandardMaterial({ color: 0x6ea84f, roughness: 0.95 }),
+      grass: new THREE.MeshStandardMaterial({ color: 0x4a9c3c, roughness: 0.9 }),
+      pitch: new THREE.MeshStandardMaterial({ color: 0x3c8f31, roughness: 0.85 }),
+      road: new THREE.MeshStandardMaterial({ color: 0x55595c, roughness: 0.85 }),
+      walkway: new THREE.MeshStandardMaterial({ color: 0xbcbab2, roughness: 0.8 }),
+      plaza: new THREE.MeshStandardMaterial({ map: texPlazaGrid, roughness: 0.75 }),
+      brick: new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.82 }),
+      brickSolid: new THREE.MeshStandardMaterial({ color: 0x994729, roughness: 0.85 }),
+      concrete: new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.8 }),
+      concreteWhite: new THREE.MeshStandardMaterial({ color: 0xdcd9d0, roughness: 0.75 }),
+      roofTile: new THREE.MeshStandardMaterial({ map: texRoofTile, roughness: 0.7 }),
+      roofDark: new THREE.MeshStandardMaterial({ color: 0x7a2e14, roughness: 0.8 }),
+      stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.95 }),
+      mural: new THREE.MeshStandardMaterial({ map: texMural, roughness: 0.6 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0x1b2b36, roughness: 0.15, metalness: 0.65 }),
+      woodDoor: new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.65 }),
+      frameWhite: new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.6 }),
+      water: new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.12, metalness: 0.25 }),
+      river: new THREE.MeshStandardMaterial({ color: 0x3d7cc9, roughness: 0.35 }),
+      bronze: new THREE.MeshStandardMaterial({ color: 0x23272a, roughness: 0.35, metalness: 0.8 }),
+      foam: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2, transparent: true, opacity: 0.82 }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0xffc107, roughness: 0.4 }),
+      redTrack: new THREE.MeshStandardMaterial({ color: 0x804438, roughness: 0.85 })
     };
 
     const campusGroup = new THREE.Group();
     scene.add(campusGroup);
 
-    // Coordenadas normalizadas: [-50, 50] en X, [-45, 45] en Z
-    const scaleX = 100 / 1000;
-    const scaleZ = 90 / 1000;
-    const toX = (px) => (px * scaleX) - 50;
-    const toZ = (py) => (py * scaleZ) - 45;
+    // Escala del plano [0..1000] x [0..900] -> [-52..52] x [-45..45]
+    const toX = (px) => (px / 1000) * 104 - 52;
+    const toZ = (py) => (py / 900) * 90 - 45;
 
     // =========================================================================
-    // 4. SUELO, RÍO Y VÍAS PRINCIPALES
+    // 5. GENERADOR DE TECHO A 4 AGUAS DE TEJA (HIP ROOF CON ALEROS)
     // =========================================================================
-    function buildEnvironment() {
-      // Terreno base
-      const base = new THREE.Mesh(new THREE.PlaneGeometry(130, 120), MAT.ground);
-      base.rotation.x = -Math.PI / 2;
-      base.position.y = -0.05;
-      base.receiveShadow = true;
-      campusGroup.add(base);
+    function createHipRoof(w, d, roofH = 2.0, overhang = 0.75, mat = MAT.roofTile) {
+      const group = new THREE.Group();
+      const W = w + overhang * 2;
+      const D = d + overhang * 2;
+      const hw = W / 2, hd = D / 2;
 
-      // Río Medellín (franja inferior azul)
-      const river = new THREE.Mesh(new THREE.PlaneGeometry(130, 7.5), MAT.river);
-      river.rotation.x = -Math.PI / 2;
-      river.position.set(0, 0.02, 43.5);
-      campusGroup.add(river);
+      const positions = [];
+      const uvs = [];
+      const indices = [];
 
-      // Avenida Regional (entre campus y río)
-      const avRegional = new THREE.Mesh(new THREE.PlaneGeometry(110, 4.2), MAT.road);
-      avRegional.rotation.x = -Math.PI / 2;
-      avRegional.position.set(0, 0.01, 36.5);
-      campusGroup.add(avRegional);
+      function pushQuad(a, b, c, d, uScale, vScale) {
+        const idx = positions.length / 3;
+        positions.push(...a, ...b, ...c, ...d);
+        uvs.push(0, 0, uScale, 0, uScale, vScale, 0, vScale);
+        indices.push(idx, idx + 1, idx + 2, idx, idx + 2, idx + 3);
+      }
 
-      // Carrera 53 Av. Ferrocarril (Norte)
-      const avFerrocarril = new THREE.Mesh(new THREE.PlaneGeometry(105, 4.5), MAT.road);
-      avFerrocarril.rotation.x = -Math.PI / 2;
-      avFerrocarril.position.set(0, 0.01, -32);
-      campusGroup.add(avFerrocarril);
+      function pushTri(a, b, c, uScale, vScale) {
+        const idx = positions.length / 3;
+        positions.push(...a, ...b, ...c);
+        uvs.push(0, 0, uScale, 0, uScale / 2, vScale);
+        indices.push(idx, idx + 1, idx + 2);
+      }
 
-      // Calle 67 Barranquilla (Este)
-      const calleBarranquilla = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 85), MAT.road);
-      calleBarranquilla.rotation.x = -Math.PI / 2;
-      calleBarranquilla.position.set(43, 0.01, 0);
-      campusGroup.add(calleBarranquilla);
+      if (W >= D) {
+        const rx = Math.max(0.2, (W - D) / 2);
+        const v0 = [-hw, 0,  hd];
+        const v1 = [ hw, 0,  hd];
+        const v2 = [ hw, 0, -hd];
+        const v3 = [-hw, 0, -hd];
+        const r0 = [-rx, roofH, 0];
+        const r1 = [ rx, roofH, 0];
 
-      // Anillo perimetral interno del campus
-      const ringShape = new THREE.Shape();
-      ringShape.moveTo(-42, -28);
-      ringShape.lineTo(36, -28);
-      ringShape.quadraticCurveTo(40, -28, 40, -20);
-      ringShape.lineTo(40, 26);
-      ringShape.quadraticCurveTo(40, 33, 30, 33);
-      ringShape.lineTo(-35, 33);
-      ringShape.quadraticCurveTo(-42, 33, -42, 25);
-      ringShape.closePath();
+        // Frente (Z+) y Atrás (Z-)
+        pushQuad(v0, v1, r1, r0, W * 0.25, roofH * 0.45);
+        pushQuad(v2, v3, r0, r1, W * 0.25, roofH * 0.45);
+        // Laterales triangulares (X+ y X-)
+        pushTri(v1, v2, r1, D * 0.25, roofH * 0.45);
+        pushTri(v3, v0, r0, D * 0.25, roofH * 0.45);
+      } else {
+        const rz = Math.max(0.2, (D - W) / 2);
+        const v0 = [-hw, 0,  hd];
+        const v1 = [ hw, 0,  hd];
+        const v2 = [ hw, 0, -hd];
+        const v3 = [-hw, 0, -hd];
+        const r0 = [0, roofH, -rz];
+        const r1 = [0, roofH,  rz];
 
-      const innerHole = new THREE.Path();
-      innerHole.moveTo(-39, -25);
-      innerHole.lineTo(33, -25);
-      innerHole.lineTo(37, 24);
-      innerHole.lineTo(-33, 30);
-      innerHole.lineTo(-39, 23);
-      innerHole.closePath();
-      ringShape.holes.push(innerHole);
+        // Laterales (X+ y X-)
+        pushQuad(v1, v2, r0, r1, D * 0.25, roofH * 0.45);
+        pushQuad(v3, v0, r1, r0, D * 0.25, roofH * 0.45);
+        // Frente y Atrás triangulares
+        pushTri(v0, v1, r1, W * 0.25, roofH * 0.45);
+        pushTri(v2, v3, r0, W * 0.25, roofH * 0.45);
+      }
 
-      const ringGeo = new THREE.ExtrudeGeometry(ringShape, { depth: 0.1, bevelEnabled: false });
-      const ringMesh = new THREE.Mesh(ringGeo, MAT.walkway);
-      ringMesh.rotation.x = Math.PI / 2;
-      ringMesh.position.y = 0.12;
-      campusGroup.add(ringMesh);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+
+      const roofMesh = new THREE.Mesh(geo, mat);
+      roofMesh.castShadow = true;
+      roofMesh.receiveShadow = true;
+      group.add(roofMesh);
+
+      // Alero / cornisa perimetral (canal y vigas)
+      const eave = new THREE.Mesh(
+        new THREE.BoxGeometry(W, 0.26, D),
+        MAT.concreteWhite
+      );
+      eave.position.y = -0.12;
+      eave.castShadow = true;
+      group.add(eave);
+
+      // Cumbrera
+      if (W >= D) {
+        const rx = Math.max(0.2, (W - D) / 2) * 2;
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(rx + 0.3, 0.22, 0.32), MAT.roofDark);
+        ridge.position.y = roofH + 0.05;
+        group.add(ridge);
+      } else {
+        const rz = Math.max(0.2, (D - W) / 2) * 2;
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, rz + 0.3), MAT.roofDark);
+        ridge.position.y = roofH + 0.05;
+        group.add(ridge);
+      }
+
+      return group;
     }
 
     // =========================================================================
-    // 5. GENERADOR DE EDIFICIOS (CON PATIO INTERIOR OPCIONAL)
+    // 6. PUERTAS, VENTANAS Y BALCONES EN FACHADAS
+    // =========================================================================
+    function addWindow(w = 1.1, h = 1.5, isDoor = false) {
+      const g = new THREE.Group();
+      const fw = 0.12;
+      const frameMat = MAT.frameWhite;
+
+      // Marco exterior
+      const top = new THREE.Mesh(new THREE.BoxGeometry(w + fw*2, fw, 0.22), frameMat);
+      top.position.y = h / 2 + fw/2;
+      const bot = new THREE.Mesh(new THREE.BoxGeometry(w + fw*2, fw, 0.25), frameMat);
+      bot.position.y = -h / 2 - fw/2;
+      const left = new THREE.Mesh(new THREE.BoxGeometry(fw, h, 0.22), frameMat);
+      left.position.x = -w / 2 - fw/2;
+      const right = new THREE.Mesh(new THREE.BoxGeometry(fw, h, 0.22), frameMat);
+      right.position.x = w / 2 + fw/2;
+      g.add(top, bot, left, right);
+
+      // Panel de vidrio o puerta de madera
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, 0.1),
+        isDoor ? MAT.woodDoor : MAT.glass
+      );
+      panel.position.z = -0.03;
+      g.add(panel);
+
+      // Divisiones / rejillas
+      if (!isDoor) {
+        const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.14), frameMat);
+        const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, 0.14), frameMat);
+        mullionH.position.y = 0.15;
+        g.add(mullionV, mullionH);
+      } else {
+        const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.12), MAT.yellow);
+        handle.position.set(w * 0.32, 0, 0.08);
+        g.add(handle);
+      }
+      return g;
+    }
+
+    function decorateFacade(wingW, wingH, wingD, floors, style = 'brick') {
+      const g = new THREE.Group();
+      const isCourtyardWing = wingD < 2.2;
+      const faceZ = wingD / 2 + 0.02;
+
+      for (let side of [-1, 1]) {
+        const zPos = side * faceZ;
+        const rotY = side === 1 ? 0 : Math.PI;
+        const count = Math.max(1, Math.floor(wingW / 2.1));
+        const spacing = wingW / count;
+
+        for (let f = 0; f < floors; f++) {
+          const yBase = (f + 0.52) * (wingH / floors);
+          for (let i = 0; i < count; i++) {
+            const xPos = -wingW / 2 + spacing * (i + 0.5);
+            const isGroundDoor = (f === 0 && i % 2 === 0);
+            const win = addWindow(1.05, isGroundDoor ? 1.85 : 1.35, isGroundDoor);
+            win.position.set(xPos, yBase, zPos);
+            win.rotation.y = rotY;
+            g.add(win);
+          }
+        }
+      }
+
+      // Balcones / corredores blancos en edificios tipo Bloque 5 (Foto 6)
+      if (style === 'balcony' && !isCourtyardWing && floors >= 2) {
+        for (let f = 1; f < floors; f++) {
+          const ySlab = f * (wingH / floors);
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(wingW + 0.2, 0.18, wingD + 0.9), MAT.concreteWhite);
+          slab.position.y = ySlab;
+          slab.castShadow = true;
+          g.add(slab);
+
+          // Baranda
+          const railF = new THREE.Mesh(new THREE.BoxGeometry(wingW, 0.75, 0.14), MAT.concreteWhite);
+          railF.position.set(0, ySlab + 0.45, wingD / 2 + 0.42);
+          const railB = railF.clone();
+          railB.position.z = -wingD / 2 - 0.42;
+          g.add(railF, railB);
+        }
+      }
+      return g;
+    }
+
+    // =========================================================================
+    // 7. CONSTRUCTOR PRINCIPAL DE EDIFICIOS (CON TEJAS A 4 AGUAS)
     // =========================================================================
     const labelSprites = [];
 
-    function createBuilding(num, px, py, width, depth, height = 5.5, hasCourtyard = false, customShape = null) {
-      const x = toX(px);
-      const z = toZ(py);
+    function createLabelSprite(text, color = '#ffeb3b', bg = 'rgba(15,20,25,0.85)') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(64, 64, 46, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.stroke();
+      ctx.fillStyle = color; ctx.font = 'bold 56px Arial';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 68);
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+      const sp = new THREE.Sprite(mat);
+      sp.scale.set(3.3, 3.3, 1);
+      return sp;
+    }
+
+    function buildDetailedBuilding(cfg) {
+      const [num, px, py, w, d, h = 6.2, type = 'block', customRot = 0] = cfg;
       const group = new THREE.Group();
-      group.position.set(x, 0, z);
+      group.position.set(toX(px), 0, toZ(py));
+      group.rotation.y = customRot;
 
-      if (customShape === 'hex') {
-        const geo = new THREE.CylinderGeometry(width * 0.55, width * 0.55, height, 6);
-        const mesh = new THREE.Mesh(geo, MAT.brick);
-        mesh.position.y = height / 2;
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        group.add(mesh);
-      } else if (hasCourtyard) {
-        // Edificio con patio interior (claustro)
-        const wallThick = 1.4;
-        const shape = new THREE.Shape();
-        shape.moveTo(-width/2, -depth/2);
-        shape.lineTo(width/2, -depth/2);
-        shape.lineTo(width/2, depth/2);
-        shape.lineTo(-width/2, depth/2);
-        shape.closePath();
+      const floors = h > 7 ? 3 : 2;
 
-        const hole = new THREE.Path();
-        hole.moveTo(-width/2 + wallThick, -depth/2 + wallThick);
-        hole.lineTo(width/2 - wallThick, -depth/2 + wallThick);
-        hole.lineTo(width/2 - wallThick, depth/2 - wallThick);
-        hole.lineTo(-width/2 + wallThick, depth/2 - wallThick);
-        hole.closePath();
-        shape.holes.push(hole);
+      // --- CASO 1: BLOQUE BRUTALISTA CON MURAL (Bloque 8 / Plazoleta Central) ---
+      if (type === 'brutalist') {
+        const wallMat = MAT.concrete;
+        // Zócalo / Columnata baja
+        const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.35, d + 1.2), MAT.concreteWhite);
+        baseSlab.position.y = 0.18;
+        group.add(baseSlab);
 
-        const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-        geo.rotateX(-Math.PI / 2);
-        const mesh = new THREE.Mesh(geo, MAT.brick);
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        group.add(mesh);
+        // Cuerpo superior en concreto
+        const upperH = h * 0.68;
+        const upperBody = new THREE.Mesh(new THREE.BoxGeometry(w, upperH, d), wallMat);
+        upperBody.position.y = 2.3 + upperH / 2;
+        upperBody.castShadow = true; upperBody.receiveShadow = true;
+        group.add(upperBody);
 
-        // Patio interior verde
-        const patio = new THREE.Mesh(new THREE.PlaneGeometry(width - wallThick*2.2, depth - wallThick*2.2), MAT.grass);
-        patio.rotation.x = -Math.PI / 2;
-        patio.position.y = 0.08;
+        // Columnas / pilastras verticales (Foto 1)
+        const pilCount = 4;
+        for (let i = 0; i < pilCount; i++) {
+          const zCol = -d/2 + (d / (pilCount - 1)) * i;
+          const pil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, h, 0.85), MAT.concreteWhite);
+          pil.position.set(0, h / 2, zCol);
+          pil.castShadow = true;
+          group.add(pil);
+        }
+
+        // Murales azules en la fachada occidental (mirando a Plazoleta)
+        const mural = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.72, upperH * 0.75), MAT.mural);
+        mural.position.set(-w / 2 - 0.05, 2.3 + upperH * 0.52, 0);
+        mural.rotation.y = -Math.PI / 2;
+        group.add(mural);
+
+        // Puertas y vitrinas en la columnata baja
+        for (let i = -1; i <= 1; i++) {
+          const dDoor = addWindow(1.5, 2.1, i === 0);
+          dDoor.position.set(-w / 2 + 0.55, 1.25, i * (d * 0.28));
+          dDoor.rotation.y = -Math.PI / 2;
+          group.add(dDoor);
+        }
+
+        // Gran alero plano de concreto + techo a 4 aguas de teja encima
+        const cornisa = new THREE.Mesh(new THREE.BoxGeometry(w + 2.4, 0.45, d + 2.4), MAT.concreteWhite);
+        cornisa.position.y = h;
+        cornisa.castShadow = true;
+        group.add(cornisa);
+
+        const roof = createHipRoof(w * 0.94, d * 0.94, 2.1, 0.6, MAT.roofTile);
+        roof.position.y = h + 0.22;
+        group.add(roof);
+      }
+      // --- CASO 2: CLAUSTRO CON PATIO INTERIOR Y TEJAS A 4 AGUAS ---
+      else if (type === 'courtyard') {
+        const t = 2.2; // ancho de crujía
+        const innerW = Math.max(1.5, w - t * 2);
+        const innerD = Math.max(1.5, d - t * 2);
+
+        // Patio interior empedrado/verde
+        const patio = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.25, innerD), MAT.grass);
+        patio.position.y = 0.14;
         group.add(patio);
-      } else {
-        // Bloque rectangular simple
-        const geo = new THREE.BoxGeometry(width, height, depth);
-        const mesh = new THREE.Mesh(geo, MAT.brick);
-        mesh.position.y = height / 2;
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        group.add(mesh);
 
-        // Techo ligeramente más oscuro
-        const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, 0.3, depth + 0.2), MAT.brickRoof);
-        roof.position.y = height + 0.15;
+        // 4 alas perimetrales
+        const wings = [
+          { w: w, d: t, x: 0, z: -d/2 + t/2 },
+          { w: w, d: t, x: 0, z:  d/2 - t/2 },
+          { w: t, d: innerD, x: -w/2 + t/2, z: 0 },
+          { w: t, d: innerD, x:  w/2 - t/2, z: 0 }
+        ];
+
+        wings.forEach(wing => {
+          const body = new THREE.Mesh(new THREE.BoxGeometry(wing.w, h, wing.d), MAT.brick);
+          body.position.set(wing.x, h / 2, wing.z);
+          body.castShadow = true; body.receiveShadow = true;
+          group.add(body);
+
+          // Ventanas/puertas hacia el patio y exterior
+          const count = Math.max(1, Math.floor((wing.w > wing.d ? wing.w : wing.d) / 2.2));
+          for (let i = 0; i < count; i++) {
+            const offset = -((wing.w > wing.d ? wing.w : wing.d)/2) + ((wing.w > wing.d ? wing.w : wing.d)/count)*(i+0.5);
+            const win = addWindow(1.0, 1.35, i % 2 === 0);
+            if (wing.w > wing.d) {
+              win.position.set(wing.x + offset, 1.3, wing.z + wing.d/2 + 0.05);
+              group.add(win);
+            } else {
+              win.position.set(wing.x + wing.w/2 + 0.05, 1.3, wing.z + offset);
+              win.rotation.y = Math.PI / 2;
+              group.add(win);
+            }
+          }
+
+          // Techo a 4 aguas de teja por cada ala
+          const roof = createHipRoof(wing.w, wing.d, 1.55, 0.55, MAT.roofTile);
+          roof.position.set(wing.x, h, wing.z);
+          group.add(roof);
+        });
+
+        // Árbol central en el patio
+        const tree = createSingleTree(1.1);
+        tree.position.set(0, 0.2, 0);
+        group.add(tree);
+      }
+      // --- CASO 3: EDIFICIO POLIGONAL / OCTAGONAL (Bloque 10) ---
+      else if (type === 'hex') {
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.52, w * 0.52, h, 8), MAT.brick);
+        body.position.y = h / 2;
+        body.castShadow = true; body.receiveShadow = true;
+        group.add(body);
+
+        // Techo a 4+ aguas (octagonal piramidal de teja)
+        const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.64, 2.5, 8), MAT.roofTile);
+        roof.position.y = h + 1.25;
         roof.castShadow = true;
+        group.add(roof);
+
+        const eave = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.58, w * 0.58, 0.25, 8), MAT.concreteWhite);
+        eave.position.y = h + 0.05;
+        group.add(eave);
+
+        // Ventanas en caras
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          const r = w * 0.51;
+          const win = addWindow(0.95, 1.3, i % 4 === 0);
+          win.position.set(Math.sin(ang) * r, 1.4, Math.cos(ang) * r);
+          win.rotation.y = ang;
+          group.add(win);
+        }
+      }
+      // --- CASO 4: BLOQUE RECTANGULAR CON BALCONES Y TEJADO A 4 AGUAS ---
+      else {
+        const useBalcony = (num === 5 || num === 1 || num === 2 || num === 6 || num === 7 || num === 23 || num === 24 || num === 25);
+        const wallMat = useBalcony ? MAT.brick : MAT.brick;
+
+        // Zócalo de piedra/concreto
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 0.55, d + 0.25), MAT.stone);
+        plinth.position.y = 0.28;
+        group.add(plinth);
+
+        // Cuerpo principal
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        body.position.y = h / 2;
+        body.castShadow = true; body.receiveShadow = true;
+        group.add(body);
+
+        // Fachada con puertas, ventanas y balcones
+        const facade = decorateFacade(w, h, d, floors, useBalcony ? 'balcony' : 'brick');
+        group.add(facade);
+
+        // Techo a 4 aguas de teja de barro
+        const roof = createHipRoof(w, d, Math.min(2.4, Math.max(1.4, Math.min(w, d) * 0.28)), 0.7, MAT.roofTile);
+        roof.position.y = h;
         group.add(roof);
       }
 
-      // Etiqueta flotante con el número del edificio
+      // Etiqueta numérica flotante
       if (num) {
-        const sprite = createLabelSprite(num.toString(), '#ffeb3b');
-        sprite.position.set(0, height + 2.2, 0);
-        group.add(sprite);
-        labelSprites.push(sprite);
+        const sp = createLabelSprite(num.toString());
+        sp.position.set(0, h + 3.2, 0);
+        group.add(sp);
+        labelSprites.push(sp);
       }
 
       campusGroup.add(group);
     }
 
-    function createLabelSprite(text, color = '#ffffff', bg = 'rgba(0,0,0,0.75)') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 128;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(64, 64, 48, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 6;
-      ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.font = 'bold 56px Arial';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, 64, 68);
+    // =========================================================================
+    // 8. PLAZOLETA CENTRAL, FUENTE CON ESCULTURA Y PLAZOLETA BARRINTOS
+    // =========================================================================
+    let fountainJet = null;
+    const fountainDrops = [];
 
-      const texture = new THREE.CanvasTexture(canvas);
-      const material = new THREE.SpriteMaterial({ map: texture, depthTest: false });
-      const sprite = new THREE.Sprite(material);
-      sprite.scale.set(3.2, 3.2, 1);
-      return sprite;
+    function buildPlazasAndFountain() {
+      // --- PLAZOLETA CENTRAL (Fotos 1 y 5) ---
+      const plazaGroup = new THREE.Group();
+      const pX = toX(525), pZ = toZ(565);
+      plazaGroup.position.set(pX, 0, pZ);
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 20), MAT.plaza);
+      floor.position.y = 0.09;
+      floor.receiveShadow = true;
+      plazaGroup.add(floor);
+
+      // Escalinatas frente al Bloque 8 (Foto 5)
+      for (let s = 0; s < 4; s++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(14, 0.16, 0.65), MAT.concreteWhite);
+        step.position.set(1.5, 0.08 + (3 - s) * 0.05, -9.2 - s * 0.65);
+        plazaGroup.add(step);
+      }
+
+      // --- FUENTE OCTAGONAL CON ESCULTURA (Foto 1 y 5) ---
+      const fX = -3.8, fZ = -1.5;
+      // Borde de piedra octagonal
+      const basinWall = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.2, 0.85, 8), MAT.stone);
+      basinWall.position.set(fX, 0.42, fZ);
+      basinWall.castShadow = true; basinWall.receiveShadow = true;
+      plazaGroup.add(basinWall);
+
+      const basinWater = new THREE.Mesh(new THREE.CylinderGeometry(3.75, 3.75, 0.72, 8), MAT.water);
+      basinWater.position.set(fX, 0.45, fZ);
+      plazaGroup.add(basinWater);
+
+      // Pedestal y escultura abstracta oscura (la escultura de la fuente central)
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.2, 8), MAT.concreteWhite);
+      pedestal.position.set(fX, 0.8, fZ);
+      plazaGroup.add(pedestal);
+
+      const sculptureGroup = new THREE.Group();
+      sculptureGroup.position.set(fX, 2.8, fZ);
+
+      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 2.6, 8), MAT.bronze);
+      core.position.y = 0.5;
+      sculptureGroup.add(core);
+
+      // Alas / formas curvas de la escultura
+      for (let i = 0; i < 3; i++) {
+        const wing = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.18, 8, 20, Math.PI * 1.15), MAT.bronze);
+        wing.position.y = 1.1 + i * 0.35;
+        wing.rotation.y = (i / 3) * Math.PI * 2;
+        wing.rotation.x = Math.PI * 0.22;
+        wing.castShadow = true;
+        sculptureGroup.add(wing);
+      }
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.5, 6), MAT.bronze);
+      finial.position.y = 2.1;
+      sculptureGroup.add(finial);
+
+      plazaGroup.add(sculptureGroup);
+
+      // Chorro de agua vertical y partículas
+      fountainJet = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.65, 7.5, 12, 1, true), MAT.foam);
+      fountainJet.position.set(fX, 6.5, fZ);
+      plazaGroup.add(fountainJet);
+
+      for (let i = 0; i < 36; i++) {
+        const drop = new THREE.Mesh(new THREE.SphereGeometry(0.12 + Math.random()*0.1, 6, 6), MAT.foam);
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * 1.8;
+        drop.position.set(fX + Math.cos(ang)*rad, 2.2 + Math.random()*4.2, fZ + Math.sin(ang)*rad);
+        drop.userData = { baseY: drop.position.y, speed: 1.5 + Math.random() * 2, phase: Math.random() * 10 };
+        plazaGroup.add(drop);
+        fountainDrops.push(drop);
+      }
+
+      // Palmeras y árboles decorativos alrededor de la plazoleta
+      [[-11, -6], [10, -6], [11, 4]].forEach(([px, pz]) => {
+        const palm = createPalmTree(1.1);
+        palm.position.set(px, 0.15, pz);
+        plazaGroup.add(palm);
+      });
+
+      // Bancas y postes de luz
+      for (let b = -2; b <= 2; b++) {
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.55), MAT.woodDoor);
+        bench.position.set(b * 4.2, 0.42, 6.5);
+        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 0.5), MAT.concreteWhite);
+        leg1.position.set(b * 4.2 - 0.7, 0.2, 6.5);
+        const leg2 = leg1.clone(); leg2.position.x = b * 4.2 + 0.7;
+        plazaGroup.add(bench, leg1, leg2);
+      }
+
+      campusGroup.add(plazaGroup);
+
+      // --- PLAZOLETA FERNANDO BARRINTOS (Fotos 2, 3 y 4) ---
+      const pB = new THREE.Mesh(new THREE.BoxGeometry(18, 0.16, 11), MAT.plaza);
+      pB.position.set(toX(715), 0.08, toZ(565));
+      pB.receiveShadow = true;
+      campusGroup.add(pB);
+
+      // Muro de piedra y jardineras alrededor (Foto 6)
+      const stoneWall = new THREE.Mesh(new THREE.BoxGeometry(11, 0.85, 0.7), MAT.stone);
+      stoneWall.position.set(toX(580), 0.42, toZ(435));
+      campusGroup.add(stoneWall);
     }
 
     // =========================================================================
-    // 6. ZONAS DEPORTIVAS, PLAZAS Y PARQUEADEROS
+    // 9. LISTA DE EDIFICIOS 1 AL 29 (ACTUALIZADA CON TEJAS A 4 AGUAS)
     // =========================================================================
-    function buildSportsAndPlazas() {
+    function buildAllBuildings() {
+      // [num, px, py, w, d, height, type, rotY]
+      const buildings = [
+        [1,  825, 480, 3.8, 14.5, 6.6, 'block'],
+        [2,  760, 330, 3.8, 10.5, 6.2, 'block'],
+        [3,  730, 380, 5.5,  5.5, 5.6, 'block'],
+        [4,  680, 350, 2.8,  7.8, 5.4, 'block'],
+        [5,  615, 405, 3.2, 11.2, 7.4, 'block'],   // Bloque 5 (Foto 6)
+        [6,  675, 485, 3.2,  9.2, 6.8, 'block'],
+        [7,  725, 485, 3.2,  9.2, 6.8, 'block'],
+        [8,  598, 518, 10.5, 10.5, 7.6, 'brutalist'], // Bloque 8 Plazoleta Central (Foto 1 y 5)
+        [9,  805, 670, 3.8, 14.5, 6.6, 'block'],
+        [10, 705, 670, 11.5, 10.5, 7.2, 'hex'],
+        [11, 640, 670, 4.4,  4.4, 5.4, 'block'],
+        [12, 615, 760, 3.8,  9.5, 6.2, 'block'],
+        [13, 670, 760, 3.8,  9.5, 6.2, 'block'],
+        [14, 725, 760, 3.8,  9.5, 6.2, 'block'],
+        [15, 535, 670, 5.6,  5.6, 5.8, 'block'],
+        [16, 505, 420, 8.2,  8.2, 6.4, 'courtyard'],
+        [17, 565, 255, 4.2,  4.2, 5.0, 'block'],
+        [18, 450, 320, 3.8, 10.2, 6.0, 'block'],
+        [19, 365, 275, 9.8,  8.2, 6.6, 'courtyard'],
+        [20, 350, 380, 6.8, 11.0, 6.6, 'courtyard'],
+        [21, 408, 380, 6.2, 11.0, 6.6, 'courtyard'],
+        [22, 405, 500, 6.8,  6.2, 6.0, 'block'],
+        [23, 435, 615, 10.5, 7.2, 6.8, 'courtyard'],
+        [24, 415, 700, 4.2, 11.2, 6.4, 'block'],
+        [25, 465, 700, 4.2, 11.2, 6.4, 'block'],
+        [26, 360, 570, 4.0,  4.6, 5.4, 'block'],
+        [27, 150, 545, 8.6,  7.6, 6.0, 'block'],
+        [28, 205, 245, 10.5, 4.2, 5.4, 'block'],
+        [29, 255, 215, 4.2,  3.2, 4.8, 'block']
+      ];
+
+      buildings.forEach(b => buildDetailedBuilding(b));
+    }
+
+    // =========================================================================
+    // 10. ZONAS DEPORTIVAS, VÍAS, RÍO Y ENTORNO
+    // =========================================================================
+    function buildEnvironmentAndSports() {
+      // Terreno base
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(140, 130), MAT.ground);
+      base.rotation.x = -Math.PI / 2;
+      base.position.y = -0.06;
+      base.receiveShadow = true;
+      campusGroup.add(base);
+
+      // Río Medellín
+      const river = new THREE.Mesh(new THREE.PlaneGeometry(140, 8), MAT.river);
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(0, 0.01, 43.5);
+      campusGroup.add(river);
+
+      // Avenida Regional
+      const avReg = new THREE.Mesh(new THREE.PlaneGeometry(120, 4.2), MAT.road);
+      avReg.rotation.x = -Math.PI / 2;
+      avReg.position.set(0, 0.015, 36.2);
+      campusGroup.add(avReg);
+
+      // Carrera 53 Av. Ferrocarril
+      const avFerr = new THREE.Mesh(new THREE.PlaneGeometry(110, 4.6), MAT.road);
+      avFerr.rotation.x = -Math.PI / 2;
+      avFerr.position.set(0, 0.015, -32.5);
+      campusGroup.add(avFerr);
+
+      // Calle 67 Barranquilla
+      const cBarran = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 90), MAT.road);
+      cBarran.rotation.x = -Math.PI / 2;
+      cBarran.position.set(44, 0.015, 0);
+      campusGroup.add(cBarran);
+
+      // Anillo perimetral interno del campus
+      const ringShape = new THREE.Shape();
+      ringShape.moveTo(-44, -28);
+      ringShape.lineTo(37, -28);
+      ringShape.quadraticCurveTo(41, -28, 41, -20);
+      ringShape.lineTo(41, 26);
+      ringShape.quadraticCurveTo(41, 33, 31, 33);
+      ringShape.lineTo(-36, 33);
+      ringShape.quadraticCurveTo(-44, 33, -44, 25);
+      ringShape.closePath();
+
+      const hole = new THREE.Path();
+      hole.moveTo(-41, -25);
+      hole.lineTo(34, -25);
+      hole.lineTo(38, 24);
+      hole.lineTo(-34, 30);
+      hole.lineTo(-41, 23);
+      hole.closePath();
+      ringShape.holes.push(hole);
+
+      const ringGeo = new THREE.ExtrudeGeometry(ringShape, { depth: 0.12, bevelEnabled: false });
+      const ringMesh = new THREE.Mesh(ringGeo, MAT.walkway);
+      ringMesh.rotation.x = Math.PI / 2;
+      ringMesh.position.y = 0.14;
+      campusGroup.add(ringMesh);
+
       // --- ESTADIO DE FÚTBOL ---
-      const stadiumGroup = new THREE.Group();
-      const stX = toX(210), stZ = toZ(690);
-      stadiumGroup.position.set(stX, 0, stZ);
+      const stadium = new THREE.Group();
+      stadium.position.set(toX(210), 0, toZ(690));
 
-      const track = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.3, 32), MAT.track);
-      track.scale.set(1.15, 1, 0.78);
-      track.position.y = 0.15;
+      const track = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 0.28, 36), MAT.redTrack);
+      track.scale.set(1.18, 1, 0.78);
+      track.position.y = 0.14;
       track.receiveShadow = true;
-      stadiumGroup.add(track);
+      stadium.add(track);
 
-      const field = new THREE.Mesh(new THREE.BoxGeometry(18, 0.35, 11.5), MAT.grass);
-      field.position.y = 0.2;
-      field.receiveShadow = true;
-      stadiumGroup.add(field);
+      const pitch = new THREE.Mesh(new THREE.BoxGeometry(18.5, 0.34, 11.8), MAT.pitch);
+      pitch.position.y = 0.18;
+      pitch.receiveShadow = true;
+      stadium.add(pitch);
 
       // Líneas de cancha
-      const lines = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.37, 11), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true }));
-      lines.position.y = 0.22;
-      stadiumGroup.add(lines);
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const centerLine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 11.4), lineMat);
+      centerLine.position.y = 0.2;
+      const border = new THREE.Mesh(new THREE.BoxGeometry(18.1, 0.36, 11.4), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true }));
+      border.position.y = 0.21;
+      stadium.add(centerLine, border);
 
       // Tribunas
-      const tribunaN = new THREE.Mesh(new THREE.BoxGeometry(15, 1.8, 2), MAT.concrete);
-      tribunaN.position.set(0, 0.9, -7.2);
-      const tribunaS = tribunaN.clone();
-      tribunaS.position.z = 7.2;
-      stadiumGroup.add(tribunaN, tribunaS);
+      const tribN = new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 2.2), MAT.concreteWhite);
+      tribN.position.set(0, 0.9, -7.4);
+      const tribS = tribN.clone(); tribS.position.z = 7.4;
+      stadium.add(tribN, tribS);
+      campusGroup.add(stadium);
 
-      campusGroup.add(stadiumGroup);
-
-      // --- PISCINA ---
-      const poolX = toX(280), poolZ = toZ(520);
-      const poolBase = new THREE.Mesh(new THREE.BoxGeometry(13, 0.4, 5), MAT.concrete);
-      poolBase.position.set(poolX, 0.2, poolZ);
-      const poolWater1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 3.2), MAT.water);
-      poolWater1.position.set(poolX - 3.5, 0.3, poolZ);
-      const poolWater2 = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 3.2), MAT.water);
-      poolWater2.position.set(poolX + 2.2, 0.3, poolZ);
-      campusGroup.add(poolBase, poolWater1, poolWater2);
+      // --- PISCINA OLÍMPICA Y CLAVADOS ---
+      const poolBase = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.4, 5.2), MAT.concreteWhite);
+      poolBase.position.set(toX(280), 0.2, toZ(520));
+      const pool1 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 3.4), MAT.water);
+      pool1.position.set(toX(265), 0.28, toZ(520));
+      const pool2 = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.45, 3.4), MAT.water);
+      pool2.position.set(toX(298), 0.28, toZ(520));
+      campusGroup.add(poolBase, pool1, pool2);
 
       // --- CANCHAS MÚLTIPLES Y CANCHA VERDE ---
-      const courtsX = toX(200), courtsZ = toZ(430);
-      const courtsPad = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 13), MAT.walkway);
-      courtsPad.position.set(courtsX, 0.1, courtsZ);
+      const courtsPad = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.2, 13.5), MAT.walkway);
+      courtsPad.position.set(toX(200), 0.1, toZ(430));
       campusGroup.add(courtsPad);
 
-      // Grilla de 6 canchas
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 2; c++) {
-          const court = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.25, 3.2), MAT.track);
-          court.position.set(courtsX - 3.2 + c * 6.4, 0.18, courtsZ - 3.8 + r * 3.8);
+          const court = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, 3.3), MAT.road);
+          court.position.set(toX(200) - 3.2 + c * 6.4, 0.18, toZ(430) - 3.9 + r * 3.9);
           campusGroup.add(court);
         }
       }
-
-      // Cancha verde superior izquierda
-      const greenField = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 11), MAT.grass);
+      const greenField = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.3, 11.2), MAT.grass);
       greenField.position.set(toX(200), 0.15, toZ(320));
       campusGroup.add(greenField);
 
       // --- PARQUEADEROS ---
-      const parkTop = new THREE.Mesh(new THREE.BoxGeometry(17, 0.15, 9.5), MAT.concrete);
-      parkTop.position.set(toX(560), 0.1, toZ(340));
-      campusGroup.add(parkTop);
+      const parkTop = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.15, 9.5), MAT.walkway);
+      parkTop.position.set(toX(565), 0.1, toZ(335));
+      const parkBot = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.15, 7.5), MAT.walkway);
+      parkBot.position.set(toX(530), 0.1, toZ(790));
+      campusGroup.add(parkTop, parkBot);
 
-      const parkBottom = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.15, 7.5), MAT.concrete);
-      parkBottom.position.set(toX(530), 0.1, toZ(790));
-      campusGroup.add(parkBottom);
-
-      // --- PLAZOLETA CENTRAL Y PLAZOLETA FERNANDO BARRINTOS ---
-      const pCentral = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 12), MAT.plaza);
-      pCentral.position.set(toX(505), 0.12, toZ(545));
-      campusGroup.add(pCentral);
-
-      // Fuente azul (cuadro azul junto a plazoleta central)
-      const fountain = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 3.2), MAT.water);
-      fountain.position.set(toX(555), 0.4, toZ(595));
-      campusGroup.add(fountain);
-
-      const pBarrintos = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 5.5), MAT.plaza);
-      pBarrintos.position.set(toX(720), 0.12, toZ(560));
-      campusGroup.add(pBarrintos);
-
-      // --- PASARELAS COMERCIALES ---
-      const pasarela1 = new THREE.Mesh(new THREE.BoxGeometry(10, 0.18, 2.2), MAT.walkway);
-      pasarela1.position.set(toX(385), 0.14, toZ(455));
-      pasarela1.rotation.y = 0.15;
-
-      const pasarela2 = new THREE.Mesh(new THREE.BoxGeometry(18, 0.18, 2.2), MAT.walkway);
-      pasarela2.position.set(toX(680), 0.14, toZ(540));
-
-      campusGroup.add(pasarela1, pasarela2);
-
-      // --- TEATRO AL AIRE LIBRE ---
-      const teatro = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 1.2, 16, 1, false, 0, Math.PI), MAT.plaza);
+      // Teatro al aire libre
+      const teatro = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 1.2, 16, 1, false, 0, Math.PI), MAT.concrete);
       teatro.position.set(toX(740), 0.6, toZ(280));
       teatro.rotation.y = Math.PI / 2;
       campusGroup.add(teatro);
+
+      // Montañas del Valle de Aburrá al fondo
+      const mountMat = new THREE.MeshStandardMaterial({ color: 0x5d8268, roughness: 1 });
+      for (let i = -3; i <= 3; i++) {
+        const hill = new THREE.Mesh(new THREE.ConeGeometry(26 + Math.random()*12, 18 + Math.random()*8, 7), mountMat);
+        hill.position.set(i * 38, 4, -95 - Math.random()*15);
+        campusGroup.add(hill);
+      }
     }
 
     // =========================================================================
-    // 7. LISTA DE EDIFICIOS 1 AL 29 (SEGÚN EL PLANO)
+    // 11. ÁRBOLES, PALMERAS, POSTES Y ESTUDIANTES
     // =========================================================================
-    function buildAllBuildings() {
-      // [num, px, py, width, depth, height, hasCourtyard, customShape]
-      const buildingsData = [
-        [1,  825, 480, 3.8, 15.0, 6.0, false],
-        [2,  760, 330, 3.6, 11.0, 5.8, false],
-        [3,  730, 380, 5.5,  5.5, 5.0, false],
-        [4,  680, 350, 2.5,  8.0, 4.8, false],
-        [5,  615, 400, 3.0, 11.5, 5.5, false],
-        [6,  675, 485, 3.0,  9.5, 5.5, false],
-        [7,  725, 485, 3.0,  9.5, 5.5, false],
-        [8,  605, 520, 10.0, 10.0, 6.5, true],   // Edificio central con claustro
-        [9,  805, 670, 3.6, 15.0, 6.0, false],
-        [10, 705, 670, 11.0, 10.0, 6.5, false, 'hex'], // Edificio poligonal
-        [11, 640, 670, 4.2,  4.2, 4.8, false],
-        [12, 615, 760, 3.6,  9.5, 5.5, false],
-        [13, 670, 760, 3.6,  9.5, 5.5, false],
-        [14, 725, 760, 3.6,  9.5, 5.5, false],
-        [15, 535, 670, 5.5,  5.5, 5.2, false],
-        [16, 505, 420, 8.0,  8.0, 5.8, true],
-        [17, 565, 255, 4.0,  4.0, 4.5, false],
-        [18, 450, 320, 3.6, 10.0, 5.5, false],
-        [19, 365, 275, 9.5,  8.0, 6.0, true],
-        [20, 350, 380, 6.8, 11.0, 6.0, true],
-        [21, 405, 380, 6.0, 11.0, 6.0, true],
-        [22, 405, 500, 6.8,  6.0, 5.5, false],
-        [23, 435, 615, 10.5, 7.0, 6.2, true],
-        [24, 415, 700, 4.0, 11.0, 5.8, false],
-        [25, 465, 700, 4.0, 11.0, 5.8, false],
-        [26, 360, 570, 3.8,  4.5, 5.0, false],
-        [27, 150, 545, 8.5,  7.5, 5.5, false],
-        [28, 205, 245, 10.5, 4.0, 5.0, false],
-        [29, 255, 215, 4.0,  3.0, 4.5, false]
-      ];
+    function createSingleTree(scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.32 * scale, 1.8 * scale, 6), new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }));
+      trunk.position.y = 0.9 * scale;
+      trunk.castShadow = true;
+      g.add(trunk);
 
-      buildingsData.forEach(b => createBuilding(...b));
-
-      // Entorno exterior: Estación Universidad / Metro y Parque Explora
-      const metroLine = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.5, 50), MAT.concrete);
-      metroLine.position.set(toX(130), 0.75, toZ(200));
-      metroLine.rotation.y = -0.35;
-      campusGroup.add(metroLine);
+      const leafColors = [0x2d6a2e, 0x3b8234, 0x245923];
+      for (let i = 0; i < 3; i++) {
+        const col = leafColors[i % leafColors.length];
+        const foliage = new THREE.Mesh(
+          new THREE.SphereGeometry((1.15 - i * 0.15) * scale, 7, 7),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })
+        );
+        foliage.position.set((i - 1) * 0.45 * scale, (2.1 + i * 0.55) * scale, (i % 2 === 0 ? 0.25 : -0.25) * scale);
+        foliage.castShadow = true;
+        g.add(foliage);
+      }
+      return g;
     }
 
-    // =========================================================================
-    // 8. ÁRBOLES Y ZONAS VERDES (INSTANCIADOS)
-    // =========================================================================
-    function buildTrees() {
-      const treePositions = [];
-      // Generar árboles alrededor de edificios y senderos
-      for (let i = 0; i < 160; i++) {
-        const px = 160 + Math.random() * 760;
-        const py = 200 + Math.random() * 680;
-        // Evitar que caigan dentro de edificios principales o estadio
-        if (px > 130 && px < 280 && py > 600 && py < 780) continue; // Estadio
-        if (px > 520 && px < 610 && py > 500 && py < 580) continue; // Plazoleta
-        treePositions.push([toX(px), toZ(py), 0.8 + Math.random() * 0.8]);
+    function createPalmTree(scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 4.8 * scale, 6), MAT.stone);
+      trunk.position.y = 2.4 * scale;
+      g.add(trunk);
+
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.8 });
+      for (let i = 0; i < 7; i++) {
+        const frond = new THREE.Mesh(new THREE.ConeGeometry(0.35 * scale, 2.4 * scale, 4), leafMat);
+        const ang = (i / 7) * Math.PI * 2;
+        frond.position.set(Math.cos(ang) * 0.95 * scale, 4.7 * scale, Math.sin(ang) * 0.95 * scale);
+        frond.rotation.z = Math.cos(ang) * 1.15;
+        frond.rotation.x = -Math.sin(ang) * 1.15;
+        g.add(frond);
+      }
+      return g;
+    }
+
+    function buildTreesAndProps() {
+      const coords = [];
+      for (let i = 0; i < 190; i++) {
+        const px = 145 + Math.random() * 790;
+        const py = 190 + Math.random() * 690;
+        // Evitar estadio, piscina y centro de plazoleta
+        if (px > 125 && px < 285 && py > 600 && py < 790) continue;
+        if (px > 255 && px < 315 && py > 495 && py < 545) continue;
+        if (px > 480 && px < 565 && py > 520 && py < 605) continue;
+        coords.push([toX(px), toZ(py), 0.85 + Math.random() * 0.9]);
       }
 
-      const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 1.5, 6);
-      const leafGeo = new THREE.SphereGeometry(1.2, 7, 7);
+      const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.6, 6);
+      const leafGeo = new THREE.SphereGeometry(1.15, 6, 6);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+      const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x2e702e, roughness: 0.9 });
+      const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x3f8739, roughness: 0.9 });
 
-      const trunkInst = new THREE.InstancedMesh(trunkGeo, MAT.treeTrunk, treePositions.length);
-      const leafInst = new THREE.InstancedMesh(leafGeo, MAT.treeLeaf, treePositions.length);
-      leafInst.castShadow = true;
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, coords.length);
+      const leafInst1 = new THREE.InstancedMesh(leafGeo, leafMat1, coords.length);
+      const leafInst2 = new THREE.InstancedMesh(leafGeo, leafMat2, coords.length);
+      leafInst1.castShadow = true;
+      leafInst2.castShadow = true;
 
       const dummy = new THREE.Object3D();
-      treePositions.forEach((pos, idx) => {
-        const [x, z, s] = pos;
-        dummy.position.set(x, 0.75 * s, z);
+      coords.forEach(([x, z, s], idx) => {
+        dummy.position.set(x, 0.8 * s, z);
         dummy.scale.set(s, s, s);
         dummy.updateMatrix();
         trunkInst.setMatrixAt(idx, dummy.matrix);
 
-        dummy.position.set(x, 2.1 * s, z);
-        dummy.scale.set(s, s * 1.1, s);
+        dummy.position.set(x, 2.2 * s, z);
+        dummy.scale.set(s * 1.1, s * 1.05, s * 1.1);
         dummy.updateMatrix();
-        leafInst.setMatrixAt(idx, dummy.matrix);
+        leafInst1.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(x + 0.6 * s, 2.7 * s, z - 0.4 * s);
+        dummy.scale.set(s * 0.85, s * 0.8, s * 0.85);
+        dummy.updateMatrix();
+        leafInst2.setMatrixAt(idx, dummy.matrix);
       });
 
-      campusGroup.add(trunkInst, leafInst);
+      campusGroup.add(trunkInst, leafInst1, leafInst2);
+
+      // Postes de luz
+      for (let lx = -32; lx <= 32; lx += 16) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.2, 6), MAT.bronze);
+        post.position.set(lx, 1.6, toZ(665));
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0x554422 }));
+        bulb.position.set(lx, 3.25, toZ(665));
+        campusGroup.add(post, bulb);
+      }
+    }
+
+    // --- ESTUDIANTES ESTILIZADOS (Foto 5 y 6) ---
+    const peopleGroup = new THREE.Group();
+    const peopleAnimated = [];
+
+    function createStudent() {
+      const g = new THREE.Group();
+      const shirtColors = [0x1565c0, 0xc62828, 0x2e7d32, 0xf9a825, 0x6a1b9a, 0x455a64, 0xffffff];
+      const shirtCol = shirtColors[Math.floor(Math.random() * shirtColors.length)];
+
+      // Piernas
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.8 });
+      const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.18), pantsMat);
+      legL.position.set(-0.14, 0.42, 0);
+      const legR = legL.clone(); legR.position.x = 0.14;
+      g.add(legL, legR);
+
+      // Torso
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.28), new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.8 }));
+      torso.position.y = 1.18;
+      torso.castShadow = true;
+      g.add(torso);
+
+      // Morral (backpack)
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.48, 0.2), new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 0x212121 : 0xb71c1c, roughness: 0.7 }));
+      pack.position.set(0, 1.18, -0.22);
+      g.add(pack);
+
+      // Cabeza
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd7a07a, roughness: 0.7 }));
+      head.position.y = 1.72;
+      head.castShadow = true;
+      g.add(head);
+
+      return g;
+    }
+
+    function buildStudents() {
+      const spots = [
+        // Plazoleta Central (Foto 5 y 6)
+        [toX(490), toZ(550), 0.4], [toX(515), toZ(565), 1.8], [toX(530), toZ(590), -0.7],
+        [toX(465), toZ(580), 2.5], [toX(505), toZ(525), 0.1], [toX(545), toZ(560), -2.1],
+        [toX(480), toZ(605), 1.2], [toX(520), toZ(615), -1.4],
+        // Bloque 5 y Pasarelas (Foto 6)
+        [toX(580), toZ(455), 0.8], [toX(595), toZ(470), -2.2], [toX(625), toZ(485), 1.5],
+        [toX(640), toZ(510), -0.5], [toX(570), toZ(495), 2.8], [toX(610), toZ(450), 0.2],
+        // Plazoleta Fernando Barrintos (Fotos 2-4)
+        [toX(695), toZ(560), 1.1], [toX(720), toZ(550), -1.6], [toX(745), toZ(570), 0.6],
+        [toX(710), toZ(585), 2.3], [toX(730), toZ(535), -0.9],
+        // Otras zonas
+        [toX(380), toZ(520), 0.5], [toX(350), toZ(600), 1.7], [toX(500), toZ(680), -2.4]
+      ];
+
+      spots.forEach(([x, z, rot]) => {
+        const st = createStudent();
+        st.position.set(x, 0.18, z);
+        st.rotation.y = rot;
+        st.userData = {
+          phase: Math.random() * Math.PI * 2,
+          baseX: x, baseZ: z,
+          walkAmp: Math.random() * 1.4
+        };
+        peopleGroup.add(st);
+        peopleAnimated.push(st);
+      });
+
+      campusGroup.add(peopleGroup);
     }
 
     // =========================================================================
-    // 9. CONSTRUIR TODO EL CAMPUS
+    // 12. EJECUTAR CONSTRUCCIÓN DEL CAMPUS
     // =========================================================================
-    buildEnvironment();
-    buildSportsAndPlazas();
+    buildEnvironmentAndSports();
+    buildPlazasAndFountain();
     buildAllBuildings();
-    buildTrees();
-
-    // Etiquetas de texto para sitios clave
-    function addTextMarker(text, px, py, y = 8) {
-      const sprite = createLabelSprite(text, '#ffffff', 'rgba(21,101,192,0.85)');
-      sprite.scale.set(8, 4, 1);
-      sprite.position.set(toX(px), y, toZ(py));
-      campusGroup.add(sprite);
-    }
-    addTextMarker('Estadio', 210, 690, 6);
-    addTextMarker('Plazoleta Central', 505, 545, 7);
-    addTextMarker('Río Medellín', 400, 880, 3);
+    buildTreesAndProps();
+    buildStudents();
 
     // =========================================================================
-    // 10. CONTROLES DE CÁMARA, UI Y EXPORTACIÓN GLB
+    // 13. VISTAS DE CÁMARA, UI Y EXPORTACIÓN GLB
     // =========================================================================
     window.setView = (view) => {
-      if (view === 'overview') {
-        camera.position.set(0, 85, 85);
+      if (view === 'plazoleta') {
+        // Vista Foto 1 y 5: Desde la plazoleta mirando la fuente y el Bloque 8
+        camera.position.set(toX(455), 4.2, toZ(585));
+        controls.target.set(toX(535), 3.6, toZ(510));
+      } else if (view === 'bloque5') {
+        // Vista Foto 6: Bloque 5 con balcones, ladrillo y teja a 4 aguas
+        camera.position.set(toX(555), 3.8, toZ(495));
+        controls.target.set(toX(615), 4.2, toZ(405));
+      } else if (view === 'barrintos') {
+        // Vista Fotos 2-4: Plazoleta Fernando Barrintos
+        camera.position.set(toX(655), 4.0, toZ(600));
+        controls.target.set(toX(730), 3.2, toZ(545));
+      } else if (view === 'overview') {
+        camera.position.set(0, 86, 88);
         controls.target.set(0, 0, 0);
-      } else if (view === 'central') {
-        camera.position.set(toX(505), 28, toZ(700));
-        controls.target.set(toX(505), 3, toZ(520));
       } else if (view === 'stadium') {
-        camera.position.set(toX(120), 25, toZ(820));
-        controls.target.set(toX(260), 3, toZ(580));
-      } else if (view === 'barranquilla') {
-        camera.position.set(toX(920), 30, toZ(550));
-        controls.target.set(toX(700), 3, toZ(550));
+        camera.position.set(toX(110), 26, toZ(830));
+        controls.target.set(toX(255), 3, toZ(585));
       }
       controls.update();
+      document.getElementById('status').textContent = 'Vista: ' + view;
     };
 
     window.toggleLabels = () => {
-      const visible = !labelSprites[0].visible;
-      labelSprites.forEach(s => s.visible = visible);
+      const vis = !labelSprites[0].visible;
+      labelSprites.forEach(s => s.visible = vis);
+    };
+
+    window.togglePeople = () => {
+      peopleGroup.visible = !peopleGroup.visible;
     };
 
     window.exportGLB = () => {
       const status = document.getElementById('status');
-      status.textContent = 'Exportando .GLB...';
+      status.textContent = 'Exportando modelo .GLB...';
       const exporter = new GLTFExporter();
       exporter.parse(
         campusGroup,
@@ -530,12 +1185,12 @@
           const blob = new Blob([result], { type: 'model/gltf-binary' });
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);
-          link.download = 'campus_udea_3d.glb';
+          link.download = 'campus_udea_tejas_4aguas.glb';
           link.click();
-          status.textContent = '¡Descarga completada!';
+          status.textContent = '¡Descarga .GLB completada!';
         },
-        (error) => {
-          console.error(error);
+        (err) => {
+          console.error(err);
           status.textContent = 'Error al exportar';
         },
         { binary: true }
@@ -543,8 +1198,10 @@
     };
 
     // =========================================================================
-    // 11. LOOP DE RENDERIZADO
+    // 14. ANIMACIÓN (FUENTE, CHORRO DE AGUA, ESTUDIANTES)
     // =========================================================================
+    const clock = new THREE.Clock();
+
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -552,6 +1209,23 @@
     });
 
     renderer.setAnimationLoop(() => {
+      const t = clock.getElapsedTime();
+
+      // Animación del chorro de agua de la fuente
+      if (fountainJet) {
+        const pulse = 1 + Math.sin(t * 14) * 0.04;
+        fountainJet.scale.set(pulse, 1 + Math.sin(t * 9) * 0.03, pulse);
+      }
+      fountainDrops.forEach(drop => {
+        drop.position.y = drop.userData.baseY + Math.sin(t * drop.userData.speed + drop.userData.phase) * 0.35;
+      });
+
+      // Ligero movimiento de estudiantes
+      peopleAnimated.forEach(p => {
+        p.position.z = p.userData.baseZ + Math.sin(t * 0.9 + p.userData.phase) * 0.25;
+        p.position.y = 0.18 + Math.abs(Math.sin(t * 5 + p.userData.phase)) * 0.04;
+      });
+
       controls.update();
       renderer.render(scene, camera);
     });

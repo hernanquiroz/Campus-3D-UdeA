@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Campus UdeA 3D - Teja 4 Aguas, Ventanas y Plazoleta Real</title>
+  <meta name="author" content="Diseño: Hernàn Quiroz" />
+  <title>Campus UdeA 3D - Diseño: Hernàn Quiroz</title>
   <style>
     body { margin: 0; overflow: hidden; background: #9ad0f5; font-family: 'Segoe UI', sans-serif; }
     #ui {
@@ -12,7 +13,13 @@
       width: 270px; box-shadow: 0 8px 25px rgba(0,0,0,0.5); backdrop-filter: blur(8px);
       border: 1px solid rgba(255,255,255,0.12);
     }
-    #ui h1 { margin: 0 0 6px 0; font-size: 15px; color: #ffb74d; }
+    #ui h1 { margin: 0 0 4px 0; font-size: 15px; color: #ffb74d; }
+    #credit {
+      font-size: 11px; color: #ffd54f; font-weight: 700;
+      margin-bottom: 8px; padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      letter-spacing: 0.4px;
+    }
     #ui p { margin: 0 0 10px 0; font-size: 11px; color: #cfd8dc; line-height: 1.35; }
     .btn-group { display: flex; flex-direction: column; gap: 6px; }
     button {
@@ -26,6 +33,13 @@
     button.warn { background: #6d4c41; }
     button.warn:hover { background: #8d6e63; }
     #status { margin-top: 8px; font-size: 11px; color: #81c784; font-weight: 500; }
+    #footer-credit {
+      position: absolute; bottom: 10px; right: 14px; z-index: 10;
+      background: rgba(18, 22, 28, 0.78); color: #ffd54f;
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(255,213,79,0.35); backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
   </style>
   <script type="importmap">
     {
@@ -39,6 +53,7 @@
 <body>
   <div id="ui">
     <h1>UdeA Ciudad Universitaria 3D</h1>
+    <div id="credit">Diseño: Hernàn Quiroz</div>
     <p>Techos a 4 aguas de teja, puertas, ventanas, bloques con balcones y Plazoleta Central con fuente.</p>
     <div class="btn-group">
       <button onclick="setView('plazoleta')">📸 Foto 1 y 5: Plazoleta y Fuente</button>
@@ -52,6 +67,8 @@
     </div>
     <div id="status">Listo • Explora con el ratón o entra en VR</div>
   </div>
+
+  <div id="footer-credit">Diseño: Hernàn Quiroz</div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -109,7 +126,7 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 3. TEXTURAS PROCEDURALES (LADRILLO, TEJA, CONCRETO, PLAZOLETA, MURO)
+    // 3. TEXTURAS PROCEDURALES
     // =========================================================================
     function makeCanvasTexture(w, h, drawFn, repeatX = 1, repeatY = 1) {
       const canvas = document.createElement('canvas');
@@ -125,7 +142,6 @@
       return tex;
     }
 
-    // Textura de Ladrillo UdeA (Foto 3 y 6)
     const texBrick = makeCanvasTexture(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#8f4328';
       ctx.fillRect(0, 0, w, h);
@@ -135,10 +151,7 @@
         const offset = (r % 2) * (bw / 2);
         for (let c = -1; c <= cols; c++) {
           const shade = 155 + Math.floor(Math.random() * 35);
-          const rCol = shade;
-          const gCol = Math.floor(shade * 0.46);
-          const bCol = Math.floor(shade * 0.28);
-          ctx.fillStyle = `rgb(${rCol},${gCol},${bCol})`;
+          ctx.fillStyle = `rgb(${shade},${Math.floor(shade * 0.46)},${Math.floor(shade * 0.28)})`;
           ctx.fillRect(c * bw + offset + 1.5, r * bh + 1.5, bw - 3, bh - 3);
         }
       }
@@ -149,7 +162,6 @@
       }
     });
 
-    // Textura de Teja de Barro (4 aguas)
     const texRoofTile = makeCanvasTexture(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#9e3f1f';
       ctx.fillRect(0, 0, w, h);
@@ -157,12 +169,9 @@
       const tw = w / cols, th = h / rows;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const x = c * tw;
-          const y = r * th;
-          // Sombra entre canales
+          const x = c * tw, y = r * th;
           ctx.fillStyle = '#6b270f';
           ctx.fillRect(x, y, tw * 0.22, th);
-          // Brillo de la teja curva
           const grad = ctx.createLinearGradient(x, y, x + tw, y);
           grad.addColorStop(0, '#8c3416');
           grad.addColorStop(0.35, '#d46538');
@@ -170,14 +179,12 @@
           grad.addColorStop(1, '#752a10');
           ctx.fillStyle = grad;
           ctx.fillRect(x + tw * 0.15, y + 1, tw * 0.82, th - 2);
-          // Línea de traslapo horizontal
           ctx.fillStyle = 'rgba(40,15,5,0.35)';
           ctx.fillRect(x, y + th - 3, tw, 3);
         }
       }
     }, 2, 2);
 
-    // Textura de Concreto Brutalista (Bloque 8 / Foto 1 y 5)
     const texConcrete = makeCanvasTexture(256, 256, (ctx, w, h) => {
       ctx.fillStyle = '#a8a59d';
       ctx.fillRect(0, 0, w, h);
@@ -185,88 +192,72 @@
         ctx.fillStyle = `rgba(${120+Math.random()*60},${120+Math.random()*60},${115+Math.random()*55},0.18)`;
         ctx.fillRect(Math.random()*w, Math.random()*h, 4, 4);
       }
-      // Juntas de panel
       ctx.strokeStyle = 'rgba(70,68,64,0.45)';
       ctx.lineWidth = 2;
-      for (let x = 0; x <= w; x += 64) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += 64) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
+      for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     }, 2, 2);
 
-    // Textura de Muro de Piedra (Foto 6)
     const texStone = makeCanvasTexture(256, 128, (ctx, w, h) => {
       ctx.fillStyle = '#6e6b64';
       ctx.fillRect(0, 0, w, h);
       for (let i = 0; i < 65; i++) {
-        const x = Math.random() * w;
-        const y = Math.random() * h;
-        const rw = 18 + Math.random() * 28;
-        const rh = 12 + Math.random() * 16;
+        const x = Math.random() * w, y = Math.random() * h;
+        const rw = 18 + Math.random() * 28, rh = 12 + Math.random() * 16;
         const g = 95 + Math.floor(Math.random() * 55);
         ctx.fillStyle = `rgb(${g},${g-4},${g-12})`;
-        ctx.beginPath();
-        ctx.roundRect(x, y, rw, rh, 4);
-        ctx.fill();
-        ctx.strokeStyle = '#3f3d38';
-        ctx.lineWidth = 2;
-        ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(x, y, rw, rh, 4); ctx.fill();
+        ctx.strokeStyle = '#3f3d38'; ctx.lineWidth = 2; ctx.stroke();
       }
     }, 3, 1);
 
-    // Textura de Plazoleta Central: concreto con cuadrícula de ladrillo rojo (Foto 1, 2, 5)
     const texPlazaGrid = makeCanvasTexture(512, 512, (ctx, w, h) => {
       ctx.fillStyle = '#9ea19f';
       ctx.fillRect(0, 0, w, h);
-      // Ruido sutil de losas
       for (let i = 0; i < 1500; i++) {
         const c = 140 + Math.floor(Math.random() * 40);
         ctx.fillStyle = `rgba(${c},${c},${c},0.16)`;
         ctx.fillRect(Math.random()*w, Math.random()*h, 6, 6);
       }
-      // Líneas de losas
       ctx.strokeStyle = 'rgba(80,82,80,0.35)';
       ctx.lineWidth = 1.5;
-      for (let x = 0; x <= w; x += 64) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
-      }
-      for (let y = 0; y <= h; y += 64) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
-      }
-      // Franjas de ladrillo rojo/arcilla en cuadrícula (como en las fotos)
+      for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
       ctx.fillStyle = '#a8523a';
-      ctx.fillRect(0, 0, w, 12);
-      ctx.fillRect(0, 0, 12, h);
-      ctx.fillRect(w/2 - 6, 0, 12, h);
-      ctx.fillRect(0, h/2 - 6, w, 12);
-      // Ladrillos individuales en la franja
+      ctx.fillRect(0, 0, w, 12); ctx.fillRect(0, 0, 12, h);
+      ctx.fillRect(w/2 - 6, 0, 12, h); ctx.fillRect(0, h/2 - 6, w, 12);
       ctx.strokeStyle = 'rgba(60,25,15,0.45)';
       ctx.lineWidth = 1.5;
       for (let i = 0; i < w; i += 16) {
-        ctx.strokeRect(i, 0, 16, 12);
-        ctx.strokeRect(i, h/2 - 6, 16, 12);
-        ctx.strokeRect(0, i, 12, 16);
-        ctx.strokeRect(w/2 - 6, i, 12, 16);
+        ctx.strokeRect(i, 0, 16, 12); ctx.strokeRect(i, h/2 - 6, 16, 12);
+        ctx.strokeRect(0, i, 12, 16); ctx.strokeRect(w/2 - 6, i, 12, 16);
       }
     }, 3, 3);
 
-    // Textura de Mural Azul (Bloque 8 - Foto 1)
     const texMural = makeCanvasTexture(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = '#356894';
+      ctx.fillStyle = '#356894'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#5c93c4'; ctx.fillRect(20, 20, 95, 180);
+      ctx.fillStyle = '#1f4568'; ctx.fillRect(130, 40, 100, 150);
+      ctx.fillStyle = '#d4b26a'; ctx.fillRect(60, 140, 140, 35);
+      ctx.fillStyle = '#a8c6e0'; ctx.beginPath(); ctx.arc(180, 95, 32, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#142b42'; ctx.lineWidth = 5; ctx.strokeRect(8, 8, w - 16, h - 16);
+    });
+
+    // Textura de placa de crédito 3D "Diseño: Hernàn Quiroz"
+    const texCreditPlaque = makeCanvasTexture(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = '#1b2026';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#5c93c4';
-      ctx.fillRect(20, 20, 95, 180);
-      ctx.fillStyle = '#1f4568';
-      ctx.fillRect(130, 40, 100, 150);
-      ctx.fillStyle = '#d4b26a';
-      ctx.fillRect(60, 140, 140, 35);
-      ctx.fillStyle = '#a8c6e0';
-      ctx.beginPath(); ctx.arc(180, 95, 32, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#142b42';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#ffb74d';
+      ctx.lineWidth = 8;
       ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = '#ffd54f';
+      ctx.font = 'bold 44px Segoe UI, Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('Diseño: Hernàn Quiroz', w / 2, h / 2 - 10);
+      ctx.fillStyle = '#b0bec5';
+      ctx.font = '22px Segoe UI, Arial';
+      ctx.fillText('Campus UdeA 3D • Medellín', w / 2, h / 2 + 38);
     });
 
     // =========================================================================
@@ -287,6 +278,7 @@
       roofDark: new THREE.MeshStandardMaterial({ color: 0x7a2e14, roughness: 0.8 }),
       stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.95 }),
       mural: new THREE.MeshStandardMaterial({ map: texMural, roughness: 0.6 }),
+      creditPlaque: new THREE.MeshStandardMaterial({ map: texCreditPlaque, roughness: 0.5 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x1b2b36, roughness: 0.15, metalness: 0.65 }),
       woodDoor: new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.65 }),
       frameWhite: new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.6 }),
@@ -301,22 +293,17 @@
     const campusGroup = new THREE.Group();
     scene.add(campusGroup);
 
-    // Escala del plano [0..1000] x [0..900] -> [-52..52] x [-45..45]
     const toX = (px) => (px / 1000) * 104 - 52;
     const toZ = (py) => (py / 900) * 90 - 45;
 
     // =========================================================================
-    // 5. GENERADOR DE TECHO A 4 AGUAS DE TEJA (HIP ROOF CON ALEROS)
+    // 5. TECHO A 4 AGUAS DE TEJA
     // =========================================================================
     function createHipRoof(w, d, roofH = 2.0, overhang = 0.75, mat = MAT.roofTile) {
       const group = new THREE.Group();
-      const W = w + overhang * 2;
-      const D = d + overhang * 2;
+      const W = w + overhang * 2, D = d + overhang * 2;
       const hw = W / 2, hd = D / 2;
-
-      const positions = [];
-      const uvs = [];
-      const indices = [];
+      const positions = [], uvs = [], indices = [];
 
       function pushQuad(a, b, c, d, uScale, vScale) {
         const idx = positions.length / 3;
@@ -324,7 +311,6 @@
         uvs.push(0, 0, uScale, 0, uScale, vScale, 0, vScale);
         indices.push(idx, idx + 1, idx + 2, idx, idx + 2, idx + 3);
       }
-
       function pushTri(a, b, c, uScale, vScale) {
         const idx = positions.length / 3;
         positions.push(...a, ...b, ...c);
@@ -334,32 +320,18 @@
 
       if (W >= D) {
         const rx = Math.max(0.2, (W - D) / 2);
-        const v0 = [-hw, 0,  hd];
-        const v1 = [ hw, 0,  hd];
-        const v2 = [ hw, 0, -hd];
-        const v3 = [-hw, 0, -hd];
-        const r0 = [-rx, roofH, 0];
-        const r1 = [ rx, roofH, 0];
-
-        // Frente (Z+) y Atrás (Z-)
+        const v0 = [-hw, 0,  hd], v1 = [ hw, 0,  hd], v2 = [ hw, 0, -hd], v3 = [-hw, 0, -hd];
+        const r0 = [-rx, roofH, 0], r1 = [ rx, roofH, 0];
         pushQuad(v0, v1, r1, r0, W * 0.25, roofH * 0.45);
         pushQuad(v2, v3, r0, r1, W * 0.25, roofH * 0.45);
-        // Laterales triangulares (X+ y X-)
         pushTri(v1, v2, r1, D * 0.25, roofH * 0.45);
         pushTri(v3, v0, r0, D * 0.25, roofH * 0.45);
       } else {
         const rz = Math.max(0.2, (D - W) / 2);
-        const v0 = [-hw, 0,  hd];
-        const v1 = [ hw, 0,  hd];
-        const v2 = [ hw, 0, -hd];
-        const v3 = [-hw, 0, -hd];
-        const r0 = [0, roofH, -rz];
-        const r1 = [0, roofH,  rz];
-
-        // Laterales (X+ y X-)
+        const v0 = [-hw, 0,  hd], v1 = [ hw, 0,  hd], v2 = [ hw, 0, -hd], v3 = [-hw, 0, -hd];
+        const r0 = [0, roofH, -rz], r1 = [0, roofH,  rz];
         pushQuad(v1, v2, r0, r1, D * 0.25, roofH * 0.45);
         pushQuad(v3, v0, r1, r0, D * 0.25, roofH * 0.45);
-        // Frente y Atrás triangulares
         pushTri(v0, v1, r1, W * 0.25, roofH * 0.45);
         pushTri(v2, v3, r0, W * 0.25, roofH * 0.45);
       }
@@ -371,20 +343,14 @@
       geo.computeVertexNormals();
 
       const roofMesh = new THREE.Mesh(geo, mat);
-      roofMesh.castShadow = true;
-      roofMesh.receiveShadow = true;
+      roofMesh.castShadow = true; roofMesh.receiveShadow = true;
       group.add(roofMesh);
 
-      // Alero / cornisa perimetral (canal y vigas)
-      const eave = new THREE.Mesh(
-        new THREE.BoxGeometry(W, 0.26, D),
-        MAT.concreteWhite
-      );
+      const eave = new THREE.Mesh(new THREE.BoxGeometry(W, 0.26, D), MAT.concreteWhite);
       eave.position.y = -0.12;
       eave.castShadow = true;
       group.add(eave);
 
-      // Cumbrera
       if (W >= D) {
         const rx = Math.max(0.2, (W - D) / 2) * 2;
         const ridge = new THREE.Mesh(new THREE.BoxGeometry(rx + 0.3, 0.22, 0.32), MAT.roofDark);
@@ -396,19 +362,15 @@
         ridge.position.y = roofH + 0.05;
         group.add(ridge);
       }
-
       return group;
     }
 
     // =========================================================================
-    // 6. PUERTAS, VENTANAS Y BALCONES EN FACHADAS
+    // 6. PUERTAS, VENTANAS Y FACHADAS
     // =========================================================================
     function addWindow(w = 1.1, h = 1.5, isDoor = false) {
       const g = new THREE.Group();
-      const fw = 0.12;
-      const frameMat = MAT.frameWhite;
-
-      // Marco exterior
+      const fw = 0.12, frameMat = MAT.frameWhite;
       const top = new THREE.Mesh(new THREE.BoxGeometry(w + fw*2, fw, 0.22), frameMat);
       top.position.y = h / 2 + fw/2;
       const bot = new THREE.Mesh(new THREE.BoxGeometry(w + fw*2, fw, 0.25), frameMat);
@@ -419,15 +381,10 @@
       right.position.x = w / 2 + fw/2;
       g.add(top, bot, left, right);
 
-      // Panel de vidrio o puerta de madera
-      const panel = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, 0.1),
-        isDoor ? MAT.woodDoor : MAT.glass
-      );
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.1), isDoor ? MAT.woodDoor : MAT.glass);
       panel.position.z = -0.03;
       g.add(panel);
 
-      // Divisiones / rejillas
       if (!isDoor) {
         const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.07, h, 0.14), frameMat);
         const mullionH = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, 0.14), frameMat);
@@ -465,7 +422,6 @@
         }
       }
 
-      // Balcones / corredores blancos en edificios tipo Bloque 5 (Foto 6)
       if (style === 'balcony' && !isCourtyardWing && floors >= 2) {
         for (let f = 1; f < floors; f++) {
           const ySlab = f * (wingH / floors);
@@ -474,7 +430,6 @@
           slab.castShadow = true;
           g.add(slab);
 
-          // Baranda
           const railF = new THREE.Mesh(new THREE.BoxGeometry(wingW, 0.75, 0.14), MAT.concreteWhite);
           railF.position.set(0, ySlab + 0.45, wingD / 2 + 0.42);
           const railB = railF.clone();
@@ -486,7 +441,7 @@
     }
 
     // =========================================================================
-    // 7. CONSTRUCTOR PRINCIPAL DE EDIFICIOS (CON TEJAS A 4 AGUAS)
+    // 7. EDIFICIOS 1 AL 29
     // =========================================================================
     const labelSprites = [];
 
@@ -512,41 +467,32 @@
       const group = new THREE.Group();
       group.position.set(toX(px), 0, toZ(py));
       group.rotation.y = customRot;
-
       const floors = h > 7 ? 3 : 2;
 
-      // --- CASO 1: BLOQUE BRUTALISTA CON MURAL (Bloque 8 / Plazoleta Central) ---
       if (type === 'brutalist') {
-        const wallMat = MAT.concrete;
-        // Zócalo / Columnata baja
         const baseSlab = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.35, d + 1.2), MAT.concreteWhite);
         baseSlab.position.y = 0.18;
         group.add(baseSlab);
 
-        // Cuerpo superior en concreto
         const upperH = h * 0.68;
-        const upperBody = new THREE.Mesh(new THREE.BoxGeometry(w, upperH, d), wallMat);
+        const upperBody = new THREE.Mesh(new THREE.BoxGeometry(w, upperH, d), MAT.concrete);
         upperBody.position.y = 2.3 + upperH / 2;
         upperBody.castShadow = true; upperBody.receiveShadow = true;
         group.add(upperBody);
 
-        // Columnas / pilastras verticales (Foto 1)
-        const pilCount = 4;
-        for (let i = 0; i < pilCount; i++) {
-          const zCol = -d/2 + (d / (pilCount - 1)) * i;
+        for (let i = 0; i < 4; i++) {
+          const zCol = -d/2 + (d / 3) * i;
           const pil = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, h, 0.85), MAT.concreteWhite);
           pil.position.set(0, h / 2, zCol);
           pil.castShadow = true;
           group.add(pil);
         }
 
-        // Murales azules en la fachada occidental (mirando a Plazoleta)
         const mural = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.72, upperH * 0.75), MAT.mural);
         mural.position.set(-w / 2 - 0.05, 2.3 + upperH * 0.52, 0);
         mural.rotation.y = -Math.PI / 2;
         group.add(mural);
 
-        // Puertas y vitrinas en la columnata baja
         for (let i = -1; i <= 1; i++) {
           const dDoor = addWindow(1.5, 2.1, i === 0);
           dDoor.position.set(-w / 2 + 0.55, 1.25, i * (d * 0.28));
@@ -554,7 +500,6 @@
           group.add(dDoor);
         }
 
-        // Gran alero plano de concreto + techo a 4 aguas de teja encima
         const cornisa = new THREE.Mesh(new THREE.BoxGeometry(w + 2.4, 0.45, d + 2.4), MAT.concreteWhite);
         cornisa.position.y = h;
         cornisa.castShadow = true;
@@ -563,19 +508,14 @@
         const roof = createHipRoof(w * 0.94, d * 0.94, 2.1, 0.6, MAT.roofTile);
         roof.position.y = h + 0.22;
         group.add(roof);
-      }
-      // --- CASO 2: CLAUSTRO CON PATIO INTERIOR Y TEJAS A 4 AGUAS ---
-      else if (type === 'courtyard') {
-        const t = 2.2; // ancho de crujía
+      } else if (type === 'courtyard') {
+        const t = 2.2;
         const innerW = Math.max(1.5, w - t * 2);
         const innerD = Math.max(1.5, d - t * 2);
-
-        // Patio interior empedrado/verde
         const patio = new THREE.Mesh(new THREE.BoxGeometry(innerW, 0.25, innerD), MAT.grass);
         patio.position.y = 0.14;
         group.add(patio);
 
-        // 4 alas perimetrales
         const wings = [
           { w: w, d: t, x: 0, z: -d/2 + t/2 },
           { w: w, d: t, x: 0, z:  d/2 - t/2 },
@@ -589,7 +529,6 @@
           body.castShadow = true; body.receiveShadow = true;
           group.add(body);
 
-          // Ventanas/puertas hacia el patio y exterior
           const count = Math.max(1, Math.floor((wing.w > wing.d ? wing.w : wing.d) / 2.2));
           for (let i = 0; i < count; i++) {
             const offset = -((wing.w > wing.d ? wing.w : wing.d)/2) + ((wing.w > wing.d ? wing.w : wing.d)/count)*(i+0.5);
@@ -604,25 +543,20 @@
             }
           }
 
-          // Techo a 4 aguas de teja por cada ala
           const roof = createHipRoof(wing.w, wing.d, 1.55, 0.55, MAT.roofTile);
           roof.position.set(wing.x, h, wing.z);
           group.add(roof);
         });
 
-        // Árbol central en el patio
         const tree = createSingleTree(1.1);
         tree.position.set(0, 0.2, 0);
         group.add(tree);
-      }
-      // --- CASO 3: EDIFICIO POLIGONAL / OCTAGONAL (Bloque 10) ---
-      else if (type === 'hex') {
+      } else if (type === 'hex') {
         const body = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.52, w * 0.52, h, 8), MAT.brick);
         body.position.y = h / 2;
         body.castShadow = true; body.receiveShadow = true;
         group.add(body);
 
-        // Techo a 4+ aguas (octagonal piramidal de teja)
         const roof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.64, 2.5, 8), MAT.roofTile);
         roof.position.y = h + 1.25;
         roof.castShadow = true;
@@ -632,7 +566,6 @@
         eave.position.y = h + 0.05;
         group.add(eave);
 
-        // Ventanas en caras
         for (let i = 0; i < 8; i++) {
           const ang = (i / 8) * Math.PI * 2;
           const r = w * 0.51;
@@ -641,34 +574,25 @@
           win.rotation.y = ang;
           group.add(win);
         }
-      }
-      // --- CASO 4: BLOQUE RECTANGULAR CON BALCONES Y TEJADO A 4 AGUAS ---
-      else {
+      } else {
         const useBalcony = (num === 5 || num === 1 || num === 2 || num === 6 || num === 7 || num === 23 || num === 24 || num === 25);
-        const wallMat = useBalcony ? MAT.brick : MAT.brick;
-
-        // Zócalo de piedra/concreto
         const plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.25, 0.55, d + 0.25), MAT.stone);
         plinth.position.y = 0.28;
         group.add(plinth);
 
-        // Cuerpo principal
-        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+        const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), MAT.brick);
         body.position.y = h / 2;
         body.castShadow = true; body.receiveShadow = true;
         group.add(body);
 
-        // Fachada con puertas, ventanas y balcones
         const facade = decorateFacade(w, h, d, floors, useBalcony ? 'balcony' : 'brick');
         group.add(facade);
 
-        // Techo a 4 aguas de teja de barro
         const roof = createHipRoof(w, d, Math.min(2.4, Math.max(1.4, Math.min(w, d) * 0.28)), 0.7, MAT.roofTile);
         roof.position.y = h;
         group.add(roof);
       }
 
-      // Etiqueta numérica flotante
       if (num) {
         const sp = createLabelSprite(num.toString());
         sp.position.set(0, h + 3.2, 0);
@@ -680,13 +604,12 @@
     }
 
     // =========================================================================
-    // 8. PLAZOLETA CENTRAL, FUENTE CON ESCULTURA Y PLAZOLETA BARRINTOS
+    // 8. PLAZOLETA CENTRAL, FUENTE Y PLACA DE CRÉDITO
     // =========================================================================
     let fountainJet = null;
     const fountainDrops = [];
 
     function buildPlazasAndFountain() {
-      // --- PLAZOLETA CENTRAL (Fotos 1 y 5) ---
       const plazaGroup = new THREE.Group();
       const pX = toX(525), pZ = toZ(565);
       plazaGroup.position.set(pX, 0, pZ);
@@ -696,16 +619,14 @@
       floor.receiveShadow = true;
       plazaGroup.add(floor);
 
-      // Escalinatas frente al Bloque 8 (Foto 5)
       for (let s = 0; s < 4; s++) {
         const step = new THREE.Mesh(new THREE.BoxGeometry(14, 0.16, 0.65), MAT.concreteWhite);
         step.position.set(1.5, 0.08 + (3 - s) * 0.05, -9.2 - s * 0.65);
         plazaGroup.add(step);
       }
 
-      // --- FUENTE OCTAGONAL CON ESCULTURA (Foto 1 y 5) ---
+      // Fuente octagonal
       const fX = -3.8, fZ = -1.5;
-      // Borde de piedra octagonal
       const basinWall = new THREE.Mesh(new THREE.CylinderGeometry(4.1, 4.2, 0.85, 8), MAT.stone);
       basinWall.position.set(fX, 0.42, fZ);
       basinWall.castShadow = true; basinWall.receiveShadow = true;
@@ -715,19 +636,16 @@
       basinWater.position.set(fX, 0.45, fZ);
       plazaGroup.add(basinWater);
 
-      // Pedestal y escultura abstracta oscura (la escultura de la fuente central)
       const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 1.2, 8), MAT.concreteWhite);
       pedestal.position.set(fX, 0.8, fZ);
       plazaGroup.add(pedestal);
 
       const sculptureGroup = new THREE.Group();
       sculptureGroup.position.set(fX, 2.8, fZ);
-
       const core = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, 2.6, 8), MAT.bronze);
       core.position.y = 0.5;
       sculptureGroup.add(core);
 
-      // Alas / formas curvas de la escultura
       for (let i = 0; i < 3; i++) {
         const wing = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.18, 8, 20, Math.PI * 1.15), MAT.bronze);
         wing.position.y = 1.1 + i * 0.35;
@@ -739,10 +657,8 @@
       const finial = new THREE.Mesh(new THREE.ConeGeometry(0.26, 1.5, 6), MAT.bronze);
       finial.position.y = 2.1;
       sculptureGroup.add(finial);
-
       plazaGroup.add(sculptureGroup);
 
-      // Chorro de agua vertical y partículas
       fountainJet = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.65, 7.5, 12, 1, true), MAT.foam);
       fountainJet.position.set(fX, 6.5, fZ);
       plazaGroup.add(fountainJet);
@@ -757,14 +673,12 @@
         fountainDrops.push(drop);
       }
 
-      // Palmeras y árboles decorativos alrededor de la plazoleta
       [[-11, -6], [10, -6], [11, 4]].forEach(([px, pz]) => {
         const palm = createPalmTree(1.1);
         palm.position.set(px, 0.15, pz);
         plazaGroup.add(palm);
       });
 
-      // Bancas y postes de luz
       for (let b = -2; b <= 2; b++) {
         const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.55), MAT.woodDoor);
         bench.position.set(b * 4.2, 0.42, 6.5);
@@ -774,34 +688,52 @@
         plazaGroup.add(bench, leg1, leg2);
       }
 
+      // --- PLACA 3D CON EL CRÉDITO "Diseño: Hernàn Quiroz" ---
+      const plaqueGroup = new THREE.Group();
+      plaqueGroup.position.set(4.5, 0.1, 6.8);
+
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.35, 1.0), MAT.stone);
+      plinth.position.y = 0.18;
+      const postL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.6, 0.2), MAT.bronze);
+      postL.position.set(-2.1, 1.0, 0);
+      const postR = postL.clone(); postR.position.x = 2.1;
+
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 0.18), MAT.creditPlaque);
+      panel.position.set(0, 1.85, 0);
+      panel.castShadow = true;
+
+      const backFrame = new THREE.Mesh(new THREE.BoxGeometry(4.85, 1.7, 0.24), MAT.bronze);
+      backFrame.position.set(0, 1.85, -0.03);
+
+      plaqueGroup.add(plinth, postL, postR, backFrame, panel);
+      plazaGroup.add(plaqueGroup);
+
       campusGroup.add(plazaGroup);
 
-      // --- PLAZOLETA FERNANDO BARRINTOS (Fotos 2, 3 y 4) ---
+      // Plazoleta Fernando Barrintos
       const pB = new THREE.Mesh(new THREE.BoxGeometry(18, 0.16, 11), MAT.plaza);
       pB.position.set(toX(715), 0.08, toZ(565));
       pB.receiveShadow = true;
       campusGroup.add(pB);
 
-      // Muro de piedra y jardineras alrededor (Foto 6)
       const stoneWall = new THREE.Mesh(new THREE.BoxGeometry(11, 0.85, 0.7), MAT.stone);
       stoneWall.position.set(toX(580), 0.42, toZ(435));
       campusGroup.add(stoneWall);
     }
 
     // =========================================================================
-    // 9. LISTA DE EDIFICIOS 1 AL 29 (ACTUALIZADA CON TEJAS A 4 AGUAS)
+    // 9. CONSTRUIR EDIFICIOS
     // =========================================================================
     function buildAllBuildings() {
-      // [num, px, py, w, d, height, type, rotY]
       const buildings = [
         [1,  825, 480, 3.8, 14.5, 6.6, 'block'],
         [2,  760, 330, 3.8, 10.5, 6.2, 'block'],
         [3,  730, 380, 5.5,  5.5, 5.6, 'block'],
         [4,  680, 350, 2.8,  7.8, 5.4, 'block'],
-        [5,  615, 405, 3.2, 11.2, 7.4, 'block'],   // Bloque 5 (Foto 6)
+        [5,  615, 405, 3.2, 11.2, 7.4, 'block'],
         [6,  675, 485, 3.2,  9.2, 6.8, 'block'],
         [7,  725, 485, 3.2,  9.2, 6.8, 'block'],
-        [8,  598, 518, 10.5, 10.5, 7.6, 'brutalist'], // Bloque 8 Plazoleta Central (Foto 1 y 5)
+        [8,  598, 518, 10.5, 10.5, 7.6, 'brutalist'],
         [9,  805, 670, 3.8, 14.5, 6.6, 'block'],
         [10, 705, 670, 11.5, 10.5, 7.2, 'hex'],
         [11, 640, 670, 4.4,  4.4, 5.4, 'block'],
@@ -824,46 +756,39 @@
         [28, 205, 245, 10.5, 4.2, 5.4, 'block'],
         [29, 255, 215, 4.2,  3.2, 4.8, 'block']
       ];
-
       buildings.forEach(b => buildDetailedBuilding(b));
     }
 
     // =========================================================================
-    // 10. ZONAS DEPORTIVAS, VÍAS, RÍO Y ENTORNO
+    // 10. ENTORNO Y ZONAS DEPORTIVAS
     // =========================================================================
     function buildEnvironmentAndSports() {
-      // Terreno base
       const base = new THREE.Mesh(new THREE.PlaneGeometry(140, 130), MAT.ground);
       base.rotation.x = -Math.PI / 2;
       base.position.y = -0.06;
       base.receiveShadow = true;
       campusGroup.add(base);
 
-      // Río Medellín
       const river = new THREE.Mesh(new THREE.PlaneGeometry(140, 8), MAT.river);
       river.rotation.x = -Math.PI / 2;
       river.position.set(0, 0.01, 43.5);
       campusGroup.add(river);
 
-      // Avenida Regional
       const avReg = new THREE.Mesh(new THREE.PlaneGeometry(120, 4.2), MAT.road);
       avReg.rotation.x = -Math.PI / 2;
       avReg.position.set(0, 0.015, 36.2);
       campusGroup.add(avReg);
 
-      // Carrera 53 Av. Ferrocarril
       const avFerr = new THREE.Mesh(new THREE.PlaneGeometry(110, 4.6), MAT.road);
       avFerr.rotation.x = -Math.PI / 2;
       avFerr.position.set(0, 0.015, -32.5);
       campusGroup.add(avFerr);
 
-      // Calle 67 Barranquilla
       const cBarran = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 90), MAT.road);
       cBarran.rotation.x = -Math.PI / 2;
       cBarran.position.set(44, 0.015, 0);
       campusGroup.add(cBarran);
 
-      // Anillo perimetral interno del campus
       const ringShape = new THREE.Shape();
       ringShape.moveTo(-44, -28);
       ringShape.lineTo(37, -28);
@@ -889,10 +814,8 @@
       ringMesh.position.y = 0.14;
       campusGroup.add(ringMesh);
 
-      // --- ESTADIO DE FÚTBOL ---
       const stadium = new THREE.Group();
       stadium.position.set(toX(210), 0, toZ(690));
-
       const track = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 0.28, 36), MAT.redTrack);
       track.scale.set(1.18, 1, 0.78);
       track.position.y = 0.14;
@@ -904,7 +827,6 @@
       pitch.receiveShadow = true;
       stadium.add(pitch);
 
-      // Líneas de cancha
       const lineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
       const centerLine = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.36, 11.4), lineMat);
       centerLine.position.y = 0.2;
@@ -912,14 +834,12 @@
       border.position.y = 0.21;
       stadium.add(centerLine, border);
 
-      // Tribunas
       const tribN = new THREE.Mesh(new THREE.BoxGeometry(16, 1.8, 2.2), MAT.concreteWhite);
       tribN.position.set(0, 0.9, -7.4);
       const tribS = tribN.clone(); tribS.position.z = 7.4;
       stadium.add(tribN, tribS);
       campusGroup.add(stadium);
 
-      // --- PISCINA OLÍMPICA Y CLAVADOS ---
       const poolBase = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.4, 5.2), MAT.concreteWhite);
       poolBase.position.set(toX(280), 0.2, toZ(520));
       const pool1 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.45, 3.4), MAT.water);
@@ -928,11 +848,9 @@
       pool2.position.set(toX(298), 0.28, toZ(520));
       campusGroup.add(poolBase, pool1, pool2);
 
-      // --- CANCHAS MÚLTIPLES Y CANCHA VERDE ---
       const courtsPad = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.2, 13.5), MAT.walkway);
       courtsPad.position.set(toX(200), 0.1, toZ(430));
       campusGroup.add(courtsPad);
-
       for (let r = 0; r < 3; r++) {
         for (let c = 0; c < 2; c++) {
           const court = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, 3.3), MAT.road);
@@ -944,20 +862,17 @@
       greenField.position.set(toX(200), 0.15, toZ(320));
       campusGroup.add(greenField);
 
-      // --- PARQUEADEROS ---
       const parkTop = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.15, 9.5), MAT.walkway);
       parkTop.position.set(toX(565), 0.1, toZ(335));
       const parkBot = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.15, 7.5), MAT.walkway);
       parkBot.position.set(toX(530), 0.1, toZ(790));
       campusGroup.add(parkTop, parkBot);
 
-      // Teatro al aire libre
       const teatro = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 1.2, 16, 1, false, 0, Math.PI), MAT.concrete);
       teatro.position.set(toX(740), 0.6, toZ(280));
       teatro.rotation.y = Math.PI / 2;
       campusGroup.add(teatro);
 
-      // Montañas del Valle de Aburrá al fondo
       const mountMat = new THREE.MeshStandardMaterial({ color: 0x5d8268, roughness: 1 });
       for (let i = -3; i <= 3; i++) {
         const hill = new THREE.Mesh(new THREE.ConeGeometry(26 + Math.random()*12, 18 + Math.random()*8, 7), mountMat);
@@ -975,13 +890,11 @@
       trunk.position.y = 0.9 * scale;
       trunk.castShadow = true;
       g.add(trunk);
-
       const leafColors = [0x2d6a2e, 0x3b8234, 0x245923];
       for (let i = 0; i < 3; i++) {
-        const col = leafColors[i % leafColors.length];
         const foliage = new THREE.Mesh(
           new THREE.SphereGeometry((1.15 - i * 0.15) * scale, 7, 7),
-          new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })
+          new THREE.MeshStandardMaterial({ color: leafColors[i % 3], roughness: 0.9 })
         );
         foliage.position.set((i - 1) * 0.45 * scale, (2.1 + i * 0.55) * scale, (i % 2 === 0 ? 0.25 : -0.25) * scale);
         foliage.castShadow = true;
@@ -995,7 +908,6 @@
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14 * scale, 0.22 * scale, 4.8 * scale, 6), MAT.stone);
       trunk.position.y = 2.4 * scale;
       g.add(trunk);
-
       const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f7d32, roughness: 0.8 });
       for (let i = 0; i < 7; i++) {
         const frond = new THREE.Mesh(new THREE.ConeGeometry(0.35 * scale, 2.4 * scale, 4), leafMat);
@@ -1013,13 +925,11 @@
       for (let i = 0; i < 190; i++) {
         const px = 145 + Math.random() * 790;
         const py = 190 + Math.random() * 690;
-        // Evitar estadio, piscina y centro de plazoleta
         if (px > 125 && px < 285 && py > 600 && py < 790) continue;
         if (px > 255 && px < 315 && py > 495 && py < 545) continue;
         if (px > 480 && px < 565 && py > 520 && py < 605) continue;
         coords.push([toX(px), toZ(py), 0.85 + Math.random() * 0.9]);
       }
-
       const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1.6, 6);
       const leafGeo = new THREE.SphereGeometry(1.15, 6, 6);
       const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
@@ -1029,8 +939,7 @@
       const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, coords.length);
       const leafInst1 = new THREE.InstancedMesh(leafGeo, leafMat1, coords.length);
       const leafInst2 = new THREE.InstancedMesh(leafGeo, leafMat2, coords.length);
-      leafInst1.castShadow = true;
-      leafInst2.castShadow = true;
+      leafInst1.castShadow = true; leafInst2.castShadow = true;
 
       const dummy = new THREE.Object3D();
       coords.forEach(([x, z, s], idx) => {
@@ -1049,10 +958,8 @@
         dummy.updateMatrix();
         leafInst2.setMatrixAt(idx, dummy.matrix);
       });
-
       campusGroup.add(trunkInst, leafInst1, leafInst2);
 
-      // Postes de luz
       for (let lx = -32; lx <= 32; lx += 16) {
         const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 3.2, 6), MAT.bronze);
         post.position.set(lx, 1.6, toZ(665));
@@ -1062,7 +969,6 @@
       }
     }
 
-    // --- ESTUDIANTES ESTILIZADOS (Foto 5 y 6) ---
     const peopleGroup = new THREE.Group();
     const peopleAnimated = [];
 
@@ -1070,68 +976,52 @@
       const g = new THREE.Group();
       const shirtColors = [0x1565c0, 0xc62828, 0x2e7d32, 0xf9a825, 0x6a1b9a, 0x455a64, 0xffffff];
       const shirtCol = shirtColors[Math.floor(Math.random() * shirtColors.length)];
-
-      // Piernas
       const pantsMat = new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.8 });
       const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.18), pantsMat);
       legL.position.set(-0.14, 0.42, 0);
       const legR = legL.clone(); legR.position.x = 0.14;
       g.add(legL, legR);
 
-      // Torso
       const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.68, 0.28), new THREE.MeshStandardMaterial({ color: shirtCol, roughness: 0.8 }));
       torso.position.y = 1.18;
       torso.castShadow = true;
       g.add(torso);
 
-      // Morral (backpack)
       const pack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.48, 0.2), new THREE.MeshStandardMaterial({ color: Math.random() > 0.5 ? 0x212121 : 0xb71c1c, roughness: 0.7 }));
       pack.position.set(0, 1.18, -0.22);
       g.add(pack);
 
-      // Cabeza
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd7a07a, roughness: 0.7 }));
       head.position.y = 1.72;
       head.castShadow = true;
       g.add(head);
-
       return g;
     }
 
     function buildStudents() {
       const spots = [
-        // Plazoleta Central (Foto 5 y 6)
         [toX(490), toZ(550), 0.4], [toX(515), toZ(565), 1.8], [toX(530), toZ(590), -0.7],
         [toX(465), toZ(580), 2.5], [toX(505), toZ(525), 0.1], [toX(545), toZ(560), -2.1],
         [toX(480), toZ(605), 1.2], [toX(520), toZ(615), -1.4],
-        // Bloque 5 y Pasarelas (Foto 6)
         [toX(580), toZ(455), 0.8], [toX(595), toZ(470), -2.2], [toX(625), toZ(485), 1.5],
         [toX(640), toZ(510), -0.5], [toX(570), toZ(495), 2.8], [toX(610), toZ(450), 0.2],
-        // Plazoleta Fernando Barrintos (Fotos 2-4)
         [toX(695), toZ(560), 1.1], [toX(720), toZ(550), -1.6], [toX(745), toZ(570), 0.6],
         [toX(710), toZ(585), 2.3], [toX(730), toZ(535), -0.9],
-        // Otras zonas
         [toX(380), toZ(520), 0.5], [toX(350), toZ(600), 1.7], [toX(500), toZ(680), -2.4]
       ];
-
       spots.forEach(([x, z, rot]) => {
         const st = createStudent();
         st.position.set(x, 0.18, z);
         st.rotation.y = rot;
-        st.userData = {
-          phase: Math.random() * Math.PI * 2,
-          baseX: x, baseZ: z,
-          walkAmp: Math.random() * 1.4
-        };
+        st.userData = { phase: Math.random() * Math.PI * 2, baseX: x, baseZ: z };
         peopleGroup.add(st);
         peopleAnimated.push(st);
       });
-
       campusGroup.add(peopleGroup);
     }
 
     // =========================================================================
-    // 12. EJECUTAR CONSTRUCCIÓN DEL CAMPUS
+    // 12. CONSTRUIR TODO
     // =========================================================================
     buildEnvironmentAndSports();
     buildPlazasAndFountain();
@@ -1140,19 +1030,16 @@
     buildStudents();
 
     // =========================================================================
-    // 13. VISTAS DE CÁMARA, UI Y EXPORTACIÓN GLB
+    // 13. UI, VISTAS Y EXPORTACIÓN GLB (CON CRÉDITO EN METADATOS)
     // =========================================================================
     window.setView = (view) => {
       if (view === 'plazoleta') {
-        // Vista Foto 1 y 5: Desde la plazoleta mirando la fuente y el Bloque 8
         camera.position.set(toX(455), 4.2, toZ(585));
         controls.target.set(toX(535), 3.6, toZ(510));
       } else if (view === 'bloque5') {
-        // Vista Foto 6: Bloque 5 con balcones, ladrillo y teja a 4 aguas
         camera.position.set(toX(555), 3.8, toZ(495));
         controls.target.set(toX(615), 4.2, toZ(405));
       } else if (view === 'barrintos') {
-        // Vista Fotos 2-4: Plazoleta Fernando Barrintos
         camera.position.set(toX(655), 4.0, toZ(600));
         controls.target.set(toX(730), 3.2, toZ(545));
       } else if (view === 'overview') {
@@ -1185,7 +1072,7 @@
           const blob = new Blob([result], { type: 'model/gltf-binary' });
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);
-          link.download = 'campus_udea_tejas_4aguas.glb';
+          link.download = 'campus_udea_hernan_quiroz.glb';
           link.click();
           status.textContent = '¡Descarga .GLB completada!';
         },
@@ -1198,7 +1085,7 @@
     };
 
     // =========================================================================
-    // 14. ANIMACIÓN (FUENTE, CHORRO DE AGUA, ESTUDIANTES)
+    // 14. LOOP DE ANIMACIÓN
     // =========================================================================
     const clock = new THREE.Clock();
 
@@ -1210,8 +1097,6 @@
 
     renderer.setAnimationLoop(() => {
       const t = clock.getElapsedTime();
-
-      // Animación del chorro de agua de la fuente
       if (fountainJet) {
         const pulse = 1 + Math.sin(t * 14) * 0.04;
         fountainJet.scale.set(pulse, 1 + Math.sin(t * 9) * 0.03, pulse);
@@ -1219,13 +1104,10 @@
       fountainDrops.forEach(drop => {
         drop.position.y = drop.userData.baseY + Math.sin(t * drop.userData.speed + drop.userData.phase) * 0.35;
       });
-
-      // Ligero movimiento de estudiantes
       peopleAnimated.forEach(p => {
         p.position.z = p.userData.baseZ + Math.sin(t * 0.9 + p.userData.phase) * 0.25;
         p.position.y = 0.18 + Math.abs(Math.sin(t * 5 + p.userData.phase)) * 0.04;
       });
-
       controls.update();
       renderer.render(scene, camera);
     });

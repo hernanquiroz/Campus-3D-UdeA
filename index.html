@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus UdeA 3D - Metaverso / WebXR</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #87CEEB; font-family: 'Segoe UI', sans-serif; }
+    #ui {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      background: rgba(20, 25, 30, 0.85); color: #fff; padding: 14px; border-radius: 10px;
+      max-width: 280px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); backdrop-filter: blur(6px);
+    }
+    #ui h1 { margin: 0 0 8px 0; font-size: 16px; color: #ffb74d; }
+    #ui p { margin: 0 0 10px 0; font-size: 12px; color: #ccc; }
+    .btn-group { display: flex; flex-direction: column; gap: 6px; }
+    button {
+      background: #2e7d32; color: white; border: none; padding: 8px 10px;
+      border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: background 0.2s;
+    }
+    button:hover { background: #43a047; }
+    button.secondary { background: #1565c0; }
+    button.secondary:hover { background: #1e88e5; }
+    #status { margin-top: 8px; font-size: 11px; color: #81c784; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <h1>Universidad de Antioquia 3D</h1>
+    <p>Ciudad Universitaria - Medellín<br>Reconstrucción espacial interactiva (WebXR / Metaverso)</p>
+    <div class="btn-group">
+      <button onclick="setView('overview')">Vista General Aérea</button>
+      <button onclick="setView('central')">Plazoleta Central</button>
+      <button onclick="setView('stadium')">Estadio y Piscina</button>
+      <button onclick="setView('barranquilla')">Entrada Barranquilla</button>
+      <button class="secondary" onclick="exportGLB()">Descargar Modelo .GLB</button>
+      <button class="secondary" onclick="toggleLabels()">Mostrar/Ocultar Números</button>
+    </div>
+    <div id="status">Listo para explorar</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { VRButton } from 'three/addons/webxr/VRButton.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    // =========================================================================
+    // 1. CONFIGURACIÓN DE ESCENA, CÁMARA Y RENDERIZADOR
+    // =========================================================================
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9ad0f5);
+    scene.fog = new THREE.Fog(0x9ad0f5, 90, 220);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 500);
+    camera.position.set(0, 85, 85);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+    document.body.appendChild(VRButton.createButton(renderer));
+    renderer.xr.enabled = true;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 - 0.02;
+    controls.target.set(0, 0, 0);
+
+    // =========================================================================
+    // 2. ILUMINACIÓN
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x557744, 1.2);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff3e0, 2.0);
+    sunLight.position.set(45, 90, 35);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 10;
+    sunLight.shadow.camera.far = 220;
+    const d = 65;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // =========================================================================
+    // 3. MATERIALES
+    // =========================================================================
+    const MAT = {
+      ground: new THREE.MeshStandardMaterial({ color: 0x76b852, roughness: 0.9 }),
+      grass: new THREE.MeshStandardMaterial({ color: 0x4caf50, roughness: 0.85 }),
+      road: new THREE.MeshStandardMaterial({ color: 0x606468, roughness: 0.8 }),
+      walkway: new THREE.MeshStandardMaterial({ color: 0xb0b5b9, roughness: 0.7 }),
+      plaza: new THREE.MeshStandardMaterial({ color: 0x9ea4a8, roughness: 0.6 }),
+      brick: new THREE.MeshStandardMaterial({ color: 0xb85d33, roughness: 0.75 }), // Ladrillo UdeA
+      brickRoof: new THREE.MeshStandardMaterial({ color: 0x964622, roughness: 0.8 }),
+      concrete: new THREE.MeshStandardMaterial({ color: 0xdcdcdc, roughness: 0.8 }),
+      water: new THREE.MeshStandardMaterial({ color: 0x1e88e5, roughness: 0.1, metalness: 0.2 }),
+      river: new THREE.MeshStandardMaterial({ color: 0x3a7bd5, roughness: 0.3 }),
+      track: new THREE.MeshStandardMaterial({ color: 0x757575, roughness: 0.8 }),
+      treeLeaf: new THREE.MeshStandardMaterial({ color: 0x2e7d32, roughness: 0.9 }),
+      treeTrunk: new THREE.MeshStandardMaterial({ color: 0x5d4037, roughness: 0.9 }),
+      yellow: new THREE.MeshStandardMaterial({ color: 0xffc107 })
+    };
+
+    const campusGroup = new THREE.Group();
+    scene.add(campusGroup);
+
+    // Coordenadas normalizadas: [-50, 50] en X, [-45, 45] en Z
+    const scaleX = 100 / 1000;
+    const scaleZ = 90 / 1000;
+    const toX = (px) => (px * scaleX) - 50;
+    const toZ = (py) => (py * scaleZ) - 45;
+
+    // =========================================================================
+    // 4. SUELO, RÍO Y VÍAS PRINCIPALES
+    // =========================================================================
+    function buildEnvironment() {
+      // Terreno base
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(130, 120), MAT.ground);
+      base.rotation.x = -Math.PI / 2;
+      base.position.y = -0.05;
+      base.receiveShadow = true;
+      campusGroup.add(base);
+
+      // Río Medellín (franja inferior azul)
+      const river = new THREE.Mesh(new THREE.PlaneGeometry(130, 7.5), MAT.river);
+      river.rotation.x = -Math.PI / 2;
+      river.position.set(0, 0.02, 43.5);
+      campusGroup.add(river);
+
+      // Avenida Regional (entre campus y río)
+      const avRegional = new THREE.Mesh(new THREE.PlaneGeometry(110, 4.2), MAT.road);
+      avRegional.rotation.x = -Math.PI / 2;
+      avRegional.position.set(0, 0.01, 36.5);
+      campusGroup.add(avRegional);
+
+      // Carrera 53 Av. Ferrocarril (Norte)
+      const avFerrocarril = new THREE.Mesh(new THREE.PlaneGeometry(105, 4.5), MAT.road);
+      avFerrocarril.rotation.x = -Math.PI / 2;
+      avFerrocarril.position.set(0, 0.01, -32);
+      campusGroup.add(avFerrocarril);
+
+      // Calle 67 Barranquilla (Este)
+      const calleBarranquilla = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 85), MAT.road);
+      calleBarranquilla.rotation.x = -Math.PI / 2;
+      calleBarranquilla.position.set(43, 0.01, 0);
+      campusGroup.add(calleBarranquilla);
+
+      // Anillo perimetral interno del campus
+      const ringShape = new THREE.Shape();
+      ringShape.moveTo(-42, -28);
+      ringShape.lineTo(36, -28);
+      ringShape.quadraticCurveTo(40, -28, 40, -20);
+      ringShape.lineTo(40, 26);
+      ringShape.quadraticCurveTo(40, 33, 30, 33);
+      ringShape.lineTo(-35, 33);
+      ringShape.quadraticCurveTo(-42, 33, -42, 25);
+      ringShape.closePath();
+
+      const innerHole = new THREE.Path();
+      innerHole.moveTo(-39, -25);
+      innerHole.lineTo(33, -25);
+      innerHole.lineTo(37, 24);
+      innerHole.lineTo(-33, 30);
+      innerHole.lineTo(-39, 23);
+      innerHole.closePath();
+      ringShape.holes.push(innerHole);
+
+      const ringGeo = new THREE.ExtrudeGeometry(ringShape, { depth: 0.1, bevelEnabled: false });
+      const ringMesh = new THREE.Mesh(ringGeo, MAT.walkway);
+      ringMesh.rotation.x = Math.PI / 2;
+      ringMesh.position.y = 0.12;
+      campusGroup.add(ringMesh);
+    }
+
+    // =========================================================================
+    // 5. GENERADOR DE EDIFICIOS (CON PATIO INTERIOR OPCIONAL)
+    // =========================================================================
+    const labelSprites = [];
+
+    function createBuilding(num, px, py, width, depth, height = 5.5, hasCourtyard = false, customShape = null) {
+      const x = toX(px);
+      const z = toZ(py);
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      if (customShape === 'hex') {
+        const geo = new THREE.CylinderGeometry(width * 0.55, width * 0.55, height, 6);
+        const mesh = new THREE.Mesh(geo, MAT.brick);
+        mesh.position.y = height / 2;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        group.add(mesh);
+      } else if (hasCourtyard) {
+        // Edificio con patio interior (claustro)
+        const wallThick = 1.4;
+        const shape = new THREE.Shape();
+        shape.moveTo(-width/2, -depth/2);
+        shape.lineTo(width/2, -depth/2);
+        shape.lineTo(width/2, depth/2);
+        shape.lineTo(-width/2, depth/2);
+        shape.closePath();
+
+        const hole = new THREE.Path();
+        hole.moveTo(-width/2 + wallThick, -depth/2 + wallThick);
+        hole.lineTo(width/2 - wallThick, -depth/2 + wallThick);
+        hole.lineTo(width/2 - wallThick, depth/2 - wallThick);
+        hole.lineTo(-width/2 + wallThick, depth/2 - wallThick);
+        hole.closePath();
+        shape.holes.push(hole);
+
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+        geo.rotateX(-Math.PI / 2);
+        const mesh = new THREE.Mesh(geo, MAT.brick);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        group.add(mesh);
+
+        // Patio interior verde
+        const patio = new THREE.Mesh(new THREE.PlaneGeometry(width - wallThick*2.2, depth - wallThick*2.2), MAT.grass);
+        patio.rotation.x = -Math.PI / 2;
+        patio.position.y = 0.08;
+        group.add(patio);
+      } else {
+        // Bloque rectangular simple
+        const geo = new THREE.BoxGeometry(width, height, depth);
+        const mesh = new THREE.Mesh(geo, MAT.brick);
+        mesh.position.y = height / 2;
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        group.add(mesh);
+
+        // Techo ligeramente más oscuro
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(width + 0.2, 0.3, depth + 0.2), MAT.brickRoof);
+        roof.position.y = height + 0.15;
+        roof.castShadow = true;
+        group.add(roof);
+      }
+
+      // Etiqueta flotante con el número del edificio
+      if (num) {
+        const sprite = createLabelSprite(num.toString(), '#ffeb3b');
+        sprite.position.set(0, height + 2.2, 0);
+        group.add(sprite);
+        labelSprites.push(sprite);
+      }
+
+      campusGroup.add(group);
+    }
+
+    function createLabelSprite(text, color = '#ffffff', bg = 'rgba(0,0,0,0.75)') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(64, 64, 48, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.font = 'bold 56px Arial';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 68);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.SpriteMaterial({ map: texture, depthTest: false });
+      const sprite = new THREE.Sprite(material);
+      sprite.scale.set(3.2, 3.2, 1);
+      return sprite;
+    }
+
+    // =========================================================================
+    // 6. ZONAS DEPORTIVAS, PLAZAS Y PARQUEADEROS
+    // =========================================================================
+    function buildSportsAndPlazas() {
+      // --- ESTADIO DE FÚTBOL ---
+      const stadiumGroup = new THREE.Group();
+      const stX = toX(210), stZ = toZ(690);
+      stadiumGroup.position.set(stX, 0, stZ);
+
+      const track = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.3, 32), MAT.track);
+      track.scale.set(1.15, 1, 0.78);
+      track.position.y = 0.15;
+      track.receiveShadow = true;
+      stadiumGroup.add(track);
+
+      const field = new THREE.Mesh(new THREE.BoxGeometry(18, 0.35, 11.5), MAT.grass);
+      field.position.y = 0.2;
+      field.receiveShadow = true;
+      stadiumGroup.add(field);
+
+      // Líneas de cancha
+      const lines = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.37, 11), new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true }));
+      lines.position.y = 0.22;
+      stadiumGroup.add(lines);
+
+      // Tribunas
+      const tribunaN = new THREE.Mesh(new THREE.BoxGeometry(15, 1.8, 2), MAT.concrete);
+      tribunaN.position.set(0, 0.9, -7.2);
+      const tribunaS = tribunaN.clone();
+      tribunaS.position.z = 7.2;
+      stadiumGroup.add(tribunaN, tribunaS);
+
+      campusGroup.add(stadiumGroup);
+
+      // --- PISCINA ---
+      const poolX = toX(280), poolZ = toZ(520);
+      const poolBase = new THREE.Mesh(new THREE.BoxGeometry(13, 0.4, 5), MAT.concrete);
+      poolBase.position.set(poolX, 0.2, poolZ);
+      const poolWater1 = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 3.2), MAT.water);
+      poolWater1.position.set(poolX - 3.5, 0.3, poolZ);
+      const poolWater2 = new THREE.Mesh(new THREE.BoxGeometry(6, 0.5, 3.2), MAT.water);
+      poolWater2.position.set(poolX + 2.2, 0.3, poolZ);
+      campusGroup.add(poolBase, poolWater1, poolWater2);
+
+      // --- CANCHAS MÚLTIPLES Y CANCHA VERDE ---
+      const courtsX = toX(200), courtsZ = toZ(430);
+      const courtsPad = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 13), MAT.walkway);
+      courtsPad.position.set(courtsX, 0.1, courtsZ);
+      campusGroup.add(courtsPad);
+
+      // Grilla de 6 canchas
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 2; c++) {
+          const court = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.25, 3.2), MAT.track);
+          court.position.set(courtsX - 3.2 + c * 6.4, 0.18, courtsZ - 3.8 + r * 3.8);
+          campusGroup.add(court);
+        }
+      }
+
+      // Cancha verde superior izquierda
+      const greenField = new THREE.Mesh(new THREE.BoxGeometry(14, 0.3, 11), MAT.grass);
+      greenField.position.set(toX(200), 0.15, toZ(320));
+      campusGroup.add(greenField);
+
+      // --- PARQUEADEROS ---
+      const parkTop = new THREE.Mesh(new THREE.BoxGeometry(17, 0.15, 9.5), MAT.concrete);
+      parkTop.position.set(toX(560), 0.1, toZ(340));
+      campusGroup.add(parkTop);
+
+      const parkBottom = new THREE.Mesh(new THREE.BoxGeometry(9.5, 0.15, 7.5), MAT.concrete);
+      parkBottom.position.set(toX(530), 0.1, toZ(790));
+      campusGroup.add(parkBottom);
+
+      // --- PLAZOLETA CENTRAL Y PLAZOLETA FERNANDO BARRINTOS ---
+      const pCentral = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 12), MAT.plaza);
+      pCentral.position.set(toX(505), 0.12, toZ(545));
+      campusGroup.add(pCentral);
+
+      // Fuente azul (cuadro azul junto a plazoleta central)
+      const fountain = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.6, 3.2), MAT.water);
+      fountain.position.set(toX(555), 0.4, toZ(595));
+      campusGroup.add(fountain);
+
+      const pBarrintos = new THREE.Mesh(new THREE.BoxGeometry(14, 0.2, 5.5), MAT.plaza);
+      pBarrintos.position.set(toX(720), 0.12, toZ(560));
+      campusGroup.add(pBarrintos);
+
+      // --- PASARELAS COMERCIALES ---
+      const pasarela1 = new THREE.Mesh(new THREE.BoxGeometry(10, 0.18, 2.2), MAT.walkway);
+      pasarela1.position.set(toX(385), 0.14, toZ(455));
+      pasarela1.rotation.y = 0.15;
+
+      const pasarela2 = new THREE.Mesh(new THREE.BoxGeometry(18, 0.18, 2.2), MAT.walkway);
+      pasarela2.position.set(toX(680), 0.14, toZ(540));
+
+      campusGroup.add(pasarela1, pasarela2);
+
+      // --- TEATRO AL AIRE LIBRE ---
+      const teatro = new THREE.Mesh(new THREE.CylinderGeometry(4.5, 4.5, 1.2, 16, 1, false, 0, Math.PI), MAT.plaza);
+      teatro.position.set(toX(740), 0.6, toZ(280));
+      teatro.rotation.y = Math.PI / 2;
+      campusGroup.add(teatro);
+    }
+
+    // =========================================================================
+    // 7. LISTA DE EDIFICIOS 1 AL 29 (SEGÚN EL PLANO)
+    // =========================================================================
+    function buildAllBuildings() {
+      // [num, px, py, width, depth, height, hasCourtyard, customShape]
+      const buildingsData = [
+        [1,  825, 480, 3.8, 15.0, 6.0, false],
+        [2,  760, 330, 3.6, 11.0, 5.8, false],
+        [3,  730, 380, 5.5,  5.5, 5.0, false],
+        [4,  680, 350, 2.5,  8.0, 4.8, false],
+        [5,  615, 400, 3.0, 11.5, 5.5, false],
+        [6,  675, 485, 3.0,  9.5, 5.5, false],
+        [7,  725, 485, 3.0,  9.5, 5.5, false],
+        [8,  605, 520, 10.0, 10.0, 6.5, true],   // Edificio central con claustro
+        [9,  805, 670, 3.6, 15.0, 6.0, false],
+        [10, 705, 670, 11.0, 10.0, 6.5, false, 'hex'], // Edificio poligonal
+        [11, 640, 670, 4.2,  4.2, 4.8, false],
+        [12, 615, 760, 3.6,  9.5, 5.5, false],
+        [13, 670, 760, 3.6,  9.5, 5.5, false],
+        [14, 725, 760, 3.6,  9.5, 5.5, false],
+        [15, 535, 670, 5.5,  5.5, 5.2, false],
+        [16, 505, 420, 8.0,  8.0, 5.8, true],
+        [17, 565, 255, 4.0,  4.0, 4.5, false],
+        [18, 450, 320, 3.6, 10.0, 5.5, false],
+        [19, 365, 275, 9.5,  8.0, 6.0, true],
+        [20, 350, 380, 6.8, 11.0, 6.0, true],
+        [21, 405, 380, 6.0, 11.0, 6.0, true],
+        [22, 405, 500, 6.8,  6.0, 5.5, false],
+        [23, 435, 615, 10.5, 7.0, 6.2, true],
+        [24, 415, 700, 4.0, 11.0, 5.8, false],
+        [25, 465, 700, 4.0, 11.0, 5.8, false],
+        [26, 360, 570, 3.8,  4.5, 5.0, false],
+        [27, 150, 545, 8.5,  7.5, 5.5, false],
+        [28, 205, 245, 10.5, 4.0, 5.0, false],
+        [29, 255, 215, 4.0,  3.0, 4.5, false]
+      ];
+
+      buildingsData.forEach(b => createBuilding(...b));
+
+      // Entorno exterior: Estación Universidad / Metro y Parque Explora
+      const metroLine = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.5, 50), MAT.concrete);
+      metroLine.position.set(toX(130), 0.75, toZ(200));
+      metroLine.rotation.y = -0.35;
+      campusGroup.add(metroLine);
+    }
+
+    // =========================================================================
+    // 8. ÁRBOLES Y ZONAS VERDES (INSTANCIADOS)
+    // =========================================================================
+    function buildTrees() {
+      const treePositions = [];
+      // Generar árboles alrededor de edificios y senderos
+      for (let i = 0; i < 160; i++) {
+        const px = 160 + Math.random() * 760;
+        const py = 200 + Math.random() * 680;
+        // Evitar que caigan dentro de edificios principales o estadio
+        if (px > 130 && px < 280 && py > 600 && py < 780) continue; // Estadio
+        if (px > 520 && px < 610 && py > 500 && py < 580) continue; // Plazoleta
+        treePositions.push([toX(px), toZ(py), 0.8 + Math.random() * 0.8]);
+      }
+
+      const trunkGeo = new THREE.CylinderGeometry(0.2, 0.3, 1.5, 6);
+      const leafGeo = new THREE.SphereGeometry(1.2, 7, 7);
+
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, MAT.treeTrunk, treePositions.length);
+      const leafInst = new THREE.InstancedMesh(leafGeo, MAT.treeLeaf, treePositions.length);
+      leafInst.castShadow = true;
+
+      const dummy = new THREE.Object3D();
+      treePositions.forEach((pos, idx) => {
+        const [x, z, s] = pos;
+        dummy.position.set(x, 0.75 * s, z);
+        dummy.scale.set(s, s, s);
+        dummy.updateMatrix();
+        trunkInst.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(x, 2.1 * s, z);
+        dummy.scale.set(s, s * 1.1, s);
+        dummy.updateMatrix();
+        leafInst.setMatrixAt(idx, dummy.matrix);
+      });
+
+      campusGroup.add(trunkInst, leafInst);
+    }
+
+    // =========================================================================
+    // 9. CONSTRUIR TODO EL CAMPUS
+    // =========================================================================
+    buildEnvironment();
+    buildSportsAndPlazas();
+    buildAllBuildings();
+    buildTrees();
+
+    // Etiquetas de texto para sitios clave
+    function addTextMarker(text, px, py, y = 8) {
+      const sprite = createLabelSprite(text, '#ffffff', 'rgba(21,101,192,0.85)');
+      sprite.scale.set(8, 4, 1);
+      sprite.position.set(toX(px), y, toZ(py));
+      campusGroup.add(sprite);
+    }
+    addTextMarker('Estadio', 210, 690, 6);
+    addTextMarker('Plazoleta Central', 505, 545, 7);
+    addTextMarker('Río Medellín', 400, 880, 3);
+
+    // =========================================================================
+    // 10. CONTROLES DE CÁMARA, UI Y EXPORTACIÓN GLB
+    // =========================================================================
+    window.setView = (view) => {
+      if (view === 'overview') {
+        camera.position.set(0, 85, 85);
+        controls.target.set(0, 0, 0);
+      } else if (view === 'central') {
+        camera.position.set(toX(505), 28, toZ(700));
+        controls.target.set(toX(505), 3, toZ(520));
+      } else if (view === 'stadium') {
+        camera.position.set(toX(120), 25, toZ(820));
+        controls.target.set(toX(260), 3, toZ(580));
+      } else if (view === 'barranquilla') {
+        camera.position.set(toX(920), 30, toZ(550));
+        controls.target.set(toX(700), 3, toZ(550));
+      }
+      controls.update();
+    };
+
+    window.toggleLabels = () => {
+      const visible = !labelSprites[0].visible;
+      labelSprites.forEach(s => s.visible = visible);
+    };
+
+    window.exportGLB = () => {
+      const status = document.getElementById('status');
+      status.textContent = 'Exportando .GLB...';
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        campusGroup,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = 'campus_udea_3d.glb';
+          link.click();
+          status.textContent = '¡Descarga completada!';
+        },
+        (error) => {
+          console.error(error);
+          status.textContent = 'Error al exportar';
+        },
+        { binary: true }
+      );
+    };
+
+    // =========================================================================
+    // 11. LOOP DE RENDERIZADO
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

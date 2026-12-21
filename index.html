@@ -4,33 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <meta name="author" content="Diseño: Hernàn Quiroz" />
-  <title>Campus UdeA 3D VR - Diseño: Hernàn Quiroz</title>
+  <title>Campus UdeA 3D VR</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; overflow: hidden; background: #0d131a; font-family: 'Segoe UI', Arial, sans-serif; color: #fff; }
     
-    /* PANTALLA DE BIENVENIDA CON CRÉDITO GIGANTE */
+    /* PANTALLA DE BIENVENIDA CON CRÉDITO EN LETRA PEQUEÑA */
     #splash {
       position: fixed; inset: 0; z-index: 1000;
       background: radial-gradient(circle at center, rgba(20,32,48,0.94), rgba(8,12,18,0.98));
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       text-align: center; padding: 20px; transition: opacity 0.4s;
     }
-    #splash h1 { font-size: clamp(22px, 4vw, 36px); color: #ffb74d; margin: 0 0 8px; letter-spacing: 1px; }
-    #splash .giant-credit {
-      font-size: clamp(26px, 5vw, 48px); font-weight: 900; color: #ffd54f;
-      margin: 10px 0 18px; padding: 10px 24px;
-      border: 2px solid #ffd54f; border-radius: 14px;
-      background: rgba(255,213,79,0.1); box-shadow: 0 0 30px rgba(255,213,79,0.25);
-      text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    #splash h1 { font-size: clamp(20px, 3.5vw, 32px); color: #ffb74d; margin: 0 0 6px; letter-spacing: 0.8px; }
+    #splash .small-credit {
+      font-size: 12px; font-weight: 500; color: #cfd8dc;
+      margin: 4px 0 18px; opacity: 0.9;
     }
-    #splash p { color: #cfd8dc; font-size: 14px; max-width: 560px; line-height: 1.5; margin-bottom: 22px; }
-    .splash-btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    #splash p { color: #b0bec5; font-size: 13.5px; max-width: 540px; line-height: 1.5; margin-bottom: 22px; }
+    .splash-btns { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
     .splash-btns button {
-      padding: 14px 22px; font-size: 15px; font-weight: 800; border-radius: 10px;
+      padding: 12px 20px; font-size: 14px; font-weight: 700; border-radius: 10px;
       border: none; cursor: pointer; transition: transform 0.15s, filter 0.15s;
     }
-    .splash-btns button:hover { transform: scale(1.05); filter: brightness(1.15); }
+    .splash-btns button:hover { transform: scale(1.04); filter: brightness(1.15); }
     .b-enter { background: #2e7d32; color: #fff; }
     .b-vr { background: #1565c0; color: #fff; }
     .b-gafas { background: #c62828; color: #fff; }
@@ -39,16 +36,14 @@
     /* INTERFAZ LATERAL */
     #ui {
       position: absolute; top: 12px; left: 12px; z-index: 10;
-      background: rgba(14, 19, 26, 0.9); color: #fff; padding: 14px; border-radius: 12px;
-      width: 290px; box-shadow: 0 8px 28px rgba(0,0,0,0.6); backdrop-filter: blur(8px);
-      border: 2px solid rgba(255,213,79,0.45);
+      background: rgba(14, 19, 26, 0.9); color: #fff; padding: 12px; border-radius: 12px;
+      width: 280px; box-shadow: 0 8px 28px rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.15);
     }
-    #ui h1 { margin: 0 0 6px 0; font-size: 15px; color: #ffb74d; }
+    #ui h1 { margin: 0 0 4px 0; font-size: 14px; color: #ffb74d; }
     #credit-top {
-      font-size: 15px; color: #ffd54f; font-weight: 900;
-      margin: 4px 0 10px; padding: 6px 10px; border-radius: 8px;
-      background: rgba(255,213,79,0.15); border: 1px solid #ffd54f;
-      text-align: center; letter-spacing: 0.5px;
+      font-size: 10.5px; color: #b0bec5; font-weight: 400;
+      margin: 0 0 10px 0; opacity: 0.85;
     }
     .btn-group { display: flex; flex-direction: column; gap: 6px; }
     button.ctrl {
@@ -65,25 +60,23 @@
     button.cardboard-mode:hover { background: #8e24aa; }
     button.warn { background: #6d4c41; }
     button.warn:hover { background: #8d6e63; }
-    #status { margin-top: 8px; font-size: 11px; color: #81c784; font-weight: 600; }
+    #status { margin-top: 8px; font-size: 10.5px; color: #81c784; font-weight: 500; }
 
-    /* CRÉDITO FIJO INFERIOR */
+    /* CRÉDITO FIJO INFERIOR EN LETRA PEQUEÑA */
     #footer-credit {
-      position: absolute; bottom: 14px; right: 16px; z-index: 20;
-      background: rgba(12, 16, 22, 0.92); color: #ffd54f;
-      padding: 10px 18px; border-radius: 10px;
-      font-size: 16px; font-weight: 900; letter-spacing: 0.6px;
-      border: 2px solid #ffd54f; backdrop-filter: blur(6px);
-      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+      position: absolute; bottom: 10px; right: 12px; z-index: 20;
+      background: rgba(12, 16, 22, 0.72); color: #cfd8dc;
+      padding: 4px 9px; border-radius: 6px;
+      font-size: 10px; font-weight: 400; letter-spacing: 0.3px;
+      border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(4px);
       pointer-events: none;
     }
 
     /* INDICADOR DE MODO GAFAS 3D */
     #glasses-badge {
-      display: none; position: absolute; top: 14px; right: 16px; z-index: 30;
-      background: rgba(198, 40, 40, 0.92); color: #fff;
-      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 800;
-      border: 1px solid #fff;
+      display: none; position: absolute; top: 12px; right: 14px; z-index: 30;
+      background: rgba(198, 40, 40, 0.9); color: #fff;
+      padding: 6px 12px; border-radius: 6px; font-size: 11px; font-weight: 700;
     }
   </style>
   <script type="importmap">
@@ -97,10 +90,10 @@
 </head>
 <body>
 
-  <!-- PANTALLA DE BIENVENIDA CON EL CRÉDITO -->
+  <!-- PANTALLA DE BIENVENIDA -->
   <div id="splash">
     <h1>UNIVERSIDAD DE ANTIOQUIA 3D • CIUDAD UNIVERSITARIA</h1>
-    <div class="giant-credit">Diseño: Hernàn Quiroz</div>
+    <div class="small-credit">Diseño: Hernàn Quiroz</div>
     <p>Reconstrucción interactiva del campus con techos a 4 aguas de teja, ventanas, puertas, Plazoleta Central y fuente. Elige cómo deseas visualizarlo:</p>
     <div class="splash-btns">
       <button class="b-enter" onclick="startExperience('normal')">🖥️ Entrar Normal (Ratón)</button>
@@ -127,9 +120,9 @@
       <button class="ctrl" onclick="setView('stadium')">⚽ Estadio y Piscina</button>
       <button class="ctrl warn" onclick="toggleLabels()">🔢 Mostrar/Ocultar Números</button>
       <button class="ctrl warn" onclick="togglePeople()">🚶 Mostrar/Ocultar Estudiantes</button>
-      <button class="ctrl vr-mode" onclick="exportGLB()">⬇️ Descargar Modelo .GLB (con crédito 3D)</button>
+      <button class="ctrl vr-mode" onclick="exportGLB()">⬇️ Descargar Modelo .GLB</button>
     </div>
-    <div id="status">Crédito: Diseño: Hernàn Quiroz • Listo</div>
+    <div id="status">Listo • Explora con el ratón o entra en VR</div>
   </div>
 
   <!-- CRÉDITO FIJO INFERIOR -->
@@ -145,7 +138,7 @@
     import { StereoEffect } from 'three/addons/effects/StereoEffect.js';
 
     // =========================================================================
-    // 1. ESCENA, CÁMARA, RIG DE JUGADOR (PARA VR) Y RENDERIZADOR
+    // 1. ESCENA, CÁMARA, RIG DE JUGADOR (VR) Y RENDERIZADOR
     // =========================================================================
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9bc8eb);
@@ -154,7 +147,6 @@
     const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 500);
     camera.position.set(0, 85, 85);
 
-    // Grupo de jugador para VR (cámara dentro del rig)
     const playerRig = new THREE.Group();
     playerRig.add(camera);
     scene.add(playerRig);
@@ -170,23 +162,21 @@
     renderer.xr.setReferenceSpaceType('local-floor');
     document.body.appendChild(renderer.domElement);
 
-    // Botón VR de Three.js (visible y funcional para cascos Meta Quest / Vive / Pico)
     const vrBtn = VRButton.createButton(renderer);
-    vrBtn.style.bottom = '14px';
-    vrBtn.style.left = '14px';
+    vrBtn.style.bottom = '12px';
+    vrBtn.style.left = '12px';
     vrBtn.style.right = 'auto';
     vrBtn.style.background = 'rgba(21, 101, 192, 0.92)';
     vrBtn.style.border = '2px solid #fff';
-    vrBtn.style.fontWeight = '900';
+    vrBtn.style.fontWeight = '800';
     document.body.appendChild(vrBtn);
 
-    // Efectos para gafas 3D (Anaglifo Rojo/Cian y Estéreo Cardboard)
     const anaglyphEffect = new AnaglyphEffect(renderer, window.innerWidth, window.innerHeight);
     anaglyphEffect.eyeSeparation = 0.08;
     const stereoEffect = new StereoEffect(renderer);
     stereoEffect.setEyeSeparation(0.064);
 
-    let renderMode = 'normal'; // 'normal' | 'anaglyph' | 'cardboard'
+    let renderMode = 'normal';
     let savedDesktopPos = new THREE.Vector3(0, 85, 85);
     let savedDesktopTarget = new THREE.Vector3(0, 0, 0);
 
@@ -219,7 +209,7 @@
     scene.add(sunLight);
 
     // =========================================================================
-    // 3. TEXTURAS PROCEDURALES (LADRILLO, TEJA, CONCRETO, PLAZOLETA, CRÉDITO)
+    // 3. TEXTURAS PROCEDURALES
     // =========================================================================
     function makeCanvasTexture(w, h, drawFn, repeatX = 1, repeatY = 1) {
       const canvas = document.createElement('canvas');
@@ -318,30 +308,6 @@
       ctx.strokeStyle = '#142b42'; ctx.lineWidth = 5; ctx.strokeRect(8, 8, w - 16, h - 16);
     });
 
-    // TEXTURA GIGANTE DEL CRÉDITO "Diseño: Hernàn Quiroz"
-    function createCreditTexture(subtitle = 'Campus UdeA 3D • Medellín • VR / Gafas 3D') {
-      return makeCanvasTexture(1024, 320, (ctx, w, h) => {
-        // Fondo oscuro con borde dorado
-        ctx.fillStyle = '#111820';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = '#ffd54f';
-        ctx.lineWidth = 16;
-        ctx.strokeRect(12, 12, w - 24, h - 24);
-        // Texto principal
-        ctx.fillStyle = '#ffd54f';
-        ctx.font = '900 108px Segoe UI, Arial';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('Diseño: Hernàn Quiroz', w / 2, h / 2 - 22);
-        // Subtítulo
-        ctx.fillStyle = '#cfd8dc';
-        ctx.font = 'bold 44px Segoe UI, Arial';
-        ctx.fillText(subtitle, w / 2, h / 2 + 82);
-      });
-    }
-    const texCreditMonument = createCreditTexture('Campus UdeA 3D • Medellín • VR / Gafas 3D');
-    const texCreditBanner = createCreditTexture('Universidad de Antioquia • Ciudad Universitaria');
-
     // =========================================================================
     // 4. MATERIALES
     // =========================================================================
@@ -359,8 +325,6 @@
       roofDark: new THREE.MeshStandardMaterial({ color: 0x7a2e14, roughness: 0.8 }),
       stone: new THREE.MeshStandardMaterial({ map: texStone, roughness: 0.95 }),
       mural: new THREE.MeshStandardMaterial({ map: texMural, roughness: 0.6 }),
-      creditMonument: new THREE.MeshStandardMaterial({ map: texCreditMonument, roughness: 0.4, emissive: 0x332200, emissiveIntensity: 0.4 }),
-      creditBanner: new THREE.MeshStandardMaterial({ map: texCreditBanner, roughness: 0.4, side: THREE.DoubleSide, emissive: 0x332200, emissiveIntensity: 0.45 }),
       glass: new THREE.MeshStandardMaterial({ color: 0x1b2b36, roughness: 0.15, metalness: 0.65 }),
       woodDoor: new THREE.MeshStandardMaterial({ color: 0x5c3317, roughness: 0.65 }),
       frameWhite: new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.6 }),
@@ -373,7 +337,7 @@
     };
 
     const campusGroup = new THREE.Group();
-    campusGroup.name = 'Campus_UdeA_Diseno_Hernan_Quiroz';
+    campusGroup.name = 'Campus_UdeA';
     scene.add(campusGroup);
 
     const toX = (px) => (px / 1000) * 104 - 52;
@@ -686,12 +650,12 @@
     }
 
     // =========================================================================
-    // 8. PLAZOLETA CENTRAL, FUENTE Y MONUMENTO AL CRÉDITO "DISEÑO: HERNÀN QUIROZ"
+    // 8. PLAZOLETA CENTRAL, FUENTE Y PLAZOLETA BARRINTOS (SIN LETREROS GIGANTES)
     // =========================================================================
     let fountainJet = null;
     const fountainDrops = [];
 
-    function buildPlazasAndCreditMonuments() {
+    function buildPlazasAndFountain() {
       const plazaGroup = new THREE.Group();
       const pX = toX(525), pZ = toZ(565);
       plazaGroup.position.set(pX, 0, pZ);
@@ -761,57 +725,18 @@
         plazaGroup.add(palm);
       });
 
-      // --- MONUMENTO 3D EN PLAZOLETA: "Diseño: Hernàn Quiroz" ---
-      const monument = new THREE.Group();
-      monument.position.set(2.5, 0.1, 7.2);
-      monument.name = 'Monumento_Diseno_Hernan_Quiroz';
-
-      const baseMon = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.45, 1.8), MAT.stone);
-      baseMon.position.y = 0.22;
-      baseMon.receiveShadow = true;
-
-      const frameMon = new THREE.Mesh(new THREE.BoxGeometry(10.6, 3.5, 0.45), MAT.bronze);
-      frameMon.position.y = 2.2;
-      frameMon.castShadow = true;
-
-      const boardFront = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 3.1), MAT.creditMonument);
-      boardFront.position.set(0, 2.2, 0.24);
-
-      const boardBack = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 3.1), MAT.creditMonument);
-      boardBack.position.set(0, 2.2, -0.24);
-      boardBack.rotation.y = Math.PI;
-
-      // Iluminación focal sobre el letrero
-      const spotCredit = new THREE.PointLight(0xffd54f, 3.5, 18);
-      spotCredit.position.set(0, 5.2, 1.5);
-
-      monument.add(baseMon, frameMon, boardFront, boardBack, spotCredit);
-      plazaGroup.add(monument);
+      for (let b = -2; b <= 2; b++) {
+        const bench = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.55), MAT.woodDoor);
+        bench.position.set(b * 4.2, 0.42, 6.5);
+        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.4, 0.5), MAT.concreteWhite);
+        leg1.position.set(b * 4.2 - 0.7, 0.2, 6.5);
+        const leg2 = leg1.clone(); leg2.position.x = b * 4.2 + 0.7;
+        plazaGroup.add(bench, leg1, leg2);
+      }
 
       campusGroup.add(plazaGroup);
 
-      // --- BANNER AÉREO GIGANTE 3D SOBRE EL CAMPUS ---
-      const airBannerGroup = new THREE.Group();
-      airBannerGroup.position.set(0, 26, 4);
-      airBannerGroup.name = 'Banner_Aereo_Diseno_Hernan_Quiroz';
-
-      const bannerFrame = new THREE.Mesh(new THREE.BoxGeometry(34, 10.6, 0.6), MAT.bronze);
-      const bannerFront = new THREE.Mesh(new THREE.PlaneGeometry(33.2, 10.0), MAT.creditBanner);
-      bannerFront.position.z = 0.33;
-      const bannerBack = bannerFront.clone();
-      bannerBack.position.z = -0.33;
-      bannerBack.rotation.y = Math.PI;
-      airBannerGroup.add(bannerFrame, bannerFront, bannerBack);
-
-      // Torres de soporte del banner
-      const towerL = new THREE.Mesh(new THREE.BoxGeometry(0.7, 14, 0.7), MAT.bronze);
-      towerL.position.set(-15.5, -5, 0);
-      const towerR = towerL.clone(); towerR.position.x = 15.5;
-      airBannerGroup.add(towerL, towerR);
-
-      campusGroup.add(airBannerGroup);
-
-      // --- PLAZOLETA FERNANDO BARRINTOS ---
+      // Plazoleta Fernando Barrintos
       const pB = new THREE.Mesh(new THREE.BoxGeometry(18, 0.16, 11), MAT.plaza);
       pB.position.set(toX(715), 0.08, toZ(565));
       pB.receiveShadow = true;
@@ -1122,34 +1047,31 @@
     }
 
     // =========================================================================
-    // 12. HUD FLOTANTE PARA GAFAS VR / 3D (CRÉDITO ANCLADO A LA CÁMARA)
+    // 12. HUD FLOTANTE PARA GAFAS VR / 3D (CRÉDITO EN LETRA PEQUEÑA)
     // =========================================================================
     const vrHudGroup = new THREE.Group();
     const vrHudCanvas = document.createElement('canvas');
-    vrHudCanvas.width = 1024; vrHudCanvas.height = 192;
+    vrHudCanvas.width = 512; vrHudCanvas.height = 96;
     const hctx = vrHudCanvas.getContext('2d');
-    hctx.fillStyle = 'rgba(12, 18, 26, 0.82)';
-    hctx.roundRect(8, 8, 1008, 176, 28); hctx.fill();
-    hctx.strokeStyle = '#ffd54f'; hctx.lineWidth = 8; hctx.stroke();
-    hctx.fillStyle = '#ffd54f';
-    hctx.font = '900 76px Segoe UI, Arial';
+    hctx.fillStyle = 'rgba(12, 18, 26, 0.55)';
+    hctx.roundRect(4, 4, 504, 88, 16); hctx.fill();
+    hctx.strokeStyle = 'rgba(255,255,255,0.22)'; hctx.lineWidth = 2; hctx.stroke();
+    hctx.fillStyle = '#cfd8dc';
+    hctx.font = '500 26px Segoe UI, Arial';
     hctx.textAlign = 'center'; hctx.textBaseline = 'middle';
-    hctx.fillText('Diseño: Hernàn Quiroz', 512, 78);
-    hctx.fillStyle = '#ffffff';
-    hctx.font = 'bold 36px Segoe UI, Arial';
-    hctx.fillText('Campus UdeA 3D • Medellín • VR', 512, 140);
+    hctx.fillText('Diseño: Hernàn Quiroz', 256, 48);
 
     const vrHudTex = new THREE.CanvasTexture(vrHudCanvas);
     vrHudTex.colorSpace = THREE.SRGBColorSpace;
     const vrHudMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, 0.36),
+      new THREE.PlaneGeometry(0.95, 0.18),
       new THREE.MeshBasicMaterial({ map: vrHudTex, transparent: true, depthTest: false })
     );
-    vrHudMesh.position.set(0, -0.42, -1.6);
+    vrHudMesh.position.set(0, -0.46, -1.6);
     vrHudMesh.renderOrder = 999;
     vrHudGroup.add(vrHudMesh);
     camera.add(vrHudGroup);
-    vrHudGroup.visible = false; // Se muestra automáticamente al entrar en modo VR / Gafas 3D
+    vrHudGroup.visible = false;
 
     // =========================================================================
     // 13. CONTROLADORES VR (RAYOS Y TELETRANSPORTE EN WEBXR)
@@ -1171,7 +1093,6 @@
         tempMatrix.identity().extractRotation(controller.matrixWorld);
         raycaster.ray.origin.setFromMatrixPosition(controller.matrixWorld);
         raycaster.ray.direction.set(0, 0, -1).applyMatrix4(tempMatrix);
-        // Intersección con el plano del suelo y = 0
         const tPlane = -raycaster.ray.origin.y / raycaster.ray.direction.y;
         if (tPlane > 0 && tPlane < 120) {
           const hitPos = raycaster.ray.origin.clone().addScaledVector(raycaster.ray.direction, tPlane);
@@ -1194,7 +1115,7 @@
     // 14. CONSTRUIR TODO EL CAMPUS
     // =========================================================================
     buildEnvironmentAndSports();
-    buildPlazasAndCreditMonuments();
+    buildPlazasAndFountain();
     buildAllBuildings();
     buildTreesAndProps();
     buildStudents();
@@ -1208,12 +1129,10 @@
       setTimeout(() => { splash.style.display = 'none'; }, 400);
 
       if (mode === 'vr') {
-        // Colocar al usuario en la Plazoleta Central mirando el letrero y la fuente
         playerRig.position.set(toX(450), 0, toZ(615));
         camera.position.set(0, 1.65, 0);
         controls.enabled = false;
         vrHudGroup.visible = true;
-        // Si el navegador soporta WebXR, solicitar sesión immersiva
         if (navigator.xr && renderer.xr.isSessionSupported) {
           navigator.xr.isSessionSupported('immersive-vr').then(supported => {
             if (supported) {
@@ -1221,7 +1140,6 @@
                 optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking']
               }).then(session => renderer.xr.setSession(session));
             } else {
-              // Si no hay casco conectado, activar Estéreo Cardboard
               toggleMode('cardboard');
               document.getElementById('status').textContent = 'Modo Estéreo VR (Cardboard) activo';
             }
@@ -1250,24 +1168,23 @@
       renderMode = mode;
       if (mode === 'anaglyph') {
         badge.style.display = 'block';
-        badge.style.background = 'rgba(198,40,40,0.94)';
-        badge.textContent = '👓 GAFAS 3D ROJO/CIAN ACTIVAS • Diseño: Hernàn Quiroz';
+        badge.style.background = 'rgba(198,40,40,0.9)';
+        badge.textContent = '👓 GAFAS 3D ROJO/CIAN ACTIVAS';
         vrHudGroup.visible = true;
         status.textContent = 'Modo Gafas 3D Rojo/Cian activo';
       } else if (mode === 'cardboard') {
         badge.style.display = 'block';
-        badge.style.background = 'rgba(106,27,154,0.94)';
-        badge.textContent = '📱 GAFAS VR CARDBOARD (ESTÉREO) • Diseño: Hernàn Quiroz';
+        badge.style.background = 'rgba(106,27,154,0.9)';
+        badge.textContent = '📱 GAFAS VR CARDBOARD (ESTÉREO)';
         vrHudGroup.visible = true;
         status.textContent = 'Modo Gafas Cardboard Lado a Lado activo';
       } else {
         badge.style.display = 'none';
         vrHudGroup.visible = false;
-        status.textContent = 'Crédito: Diseño: Hernàn Quiroz • Modo Normal';
+        status.textContent = 'Modo Normal';
       }
     };
 
-    // Eventos de sesión WebXR
     renderer.xr.addEventListener('sessionstart', () => {
       savedDesktopPos.copy(camera.position);
       savedDesktopTarget.copy(controls.target);
@@ -1276,8 +1193,8 @@
       camera.position.set(0, 1.65, 0);
       vrHudGroup.visible = true;
       document.getElementById('glasses-badge').style.display = 'block';
-      document.getElementById('glasses-badge').style.background = 'rgba(21,101,192,0.95)';
-      document.getElementById('glasses-badge').textContent = '🥽 WEBXR VR ACTIVO • Diseño: Hernàn Quiroz';
+      document.getElementById('glasses-badge').style.background = 'rgba(21,101,192,0.92)';
+      document.getElementById('glasses-badge').textContent = '🥽 WEBXR VR ACTIVO';
       document.getElementById('status').textContent = 'VR WebXR conectado (dispara para teletransportarte)';
     });
 
@@ -1290,7 +1207,7 @@
       if (renderMode === 'normal') {
         document.getElementById('glasses-badge').style.display = 'none';
       }
-      document.getElementById('status').textContent = 'Sesión VR finalizada • Diseño: Hernàn Quiroz';
+      document.getElementById('status').textContent = 'Sesión VR finalizada';
     });
 
     // =========================================================================
@@ -1316,7 +1233,7 @@
         controls.target.set(toX(255), 3, toZ(585));
       }
       controls.update();
-      document.getElementById('status').textContent = 'Vista: ' + view + ' • Diseño: Hernàn Quiroz';
+      document.getElementById('status').textContent = 'Vista: ' + view;
     };
 
     window.toggleLabels = () => {
@@ -1329,11 +1246,11 @@
     };
 
     // =========================================================================
-    // 17. EXPORTAR .GLB CON EL CRÉDITO 3D INCLUIDO
+    // 17. EXPORTAR .GLB
     // =========================================================================
     window.exportGLB = () => {
       const status = document.getElementById('status');
-      status.textContent = 'Exportando .GLB con Diseño: Hernàn Quiroz...';
+      status.textContent = 'Exportando modelo .GLB...';
       const exporter = new GLTFExporter();
       exporter.parse(
         campusGroup,
@@ -1341,9 +1258,9 @@
           const blob = new Blob([result], { type: 'model/gltf-binary' });
           const link = document.createElement('a');
           link.href = URL.createObjectURL(blob);
-          link.download = 'Campus_UdeA_Diseno_Hernan_Quiroz.glb';
+          link.download = 'campus_udea_3d.glb';
           link.click();
-          status.textContent = '¡Descarga .GLB completada! Diseño: Hernàn Quiroz';
+          status.textContent = '¡Descarga .GLB completada!';
         },
         (err) => {
           console.error(err);
@@ -1354,7 +1271,7 @@
     };
 
     // =========================================================================
-    // 18. RESIZE Y LOOP DE RENDERIZADO (COMPATIBLE CON WEBXR, ANAGLIFO Y ESTÉREO)
+    // 18. RESIZE Y LOOP DE RENDERIZADO
     // =========================================================================
     const clock = new THREE.Clock();
 
@@ -1383,7 +1300,6 @@
       });
 
       if (renderer.xr.isPresenting) {
-        // Renderizado nativo en casco VR WebXR
         renderer.render(scene, camera);
       } else {
         controls.update();
